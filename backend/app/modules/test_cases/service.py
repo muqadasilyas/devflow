@@ -1,0 +1,178 @@
+
+from app.core.firebase import db
+from app.shared.firestore_utils import add_timestamps
+
+
+TEST_CASES_COLLECTION = "test_cases"
+TASKS_COLLECTION = "tasks"
+PROJECTS_COLLECTION = "projects"
+
+
+def get_task_by_id(task_id: str):
+    document = db.collection(TASKS_COLLECTION).document(task_id).get()
+
+    if not document.exists:
+        return None
+
+    return {
+        "id": document.id,
+        **document.to_dict()
+    }
+
+
+def get_project_by_id(project_id: str):
+    document = db.collection(PROJECTS_COLLECTION).document(project_id).get()
+
+    if not document.exists:
+        return None
+
+    return {
+        "id": document.id,
+        **document.to_dict()
+    }
+
+
+def create_test_case(test_case_data: dict, current_user: dict):
+    """Create a test case linked to an existing project task."""
+
+    project_id = test_case_data["project_id"]
+    task_id = test_case_data["task_id"]
+
+    project = get_project_by_id(project_id)
+
+    if project is None:
+        return None, "Project not found"
+
+    if current_user["uid"] not in project.get("member_ids", []):
+        return None, "You do not have access to this project"
+
+    task = get_task_by_id(task_id)
+
+    if task is None:
+        return None, "Task not found"
+
+    if task.get("project_id") != project_id:
+        return None, "Task does not belong to this project"
+
+    test_case = {
+        **test_case_data,
+        "status": "active",
+        "created_by": current_user["uid"],
+    }
+
+    test_case = add_timestamps(test_case, is_new=True)
+
+    document_ref = db.collection(TEST_CASES_COLLECTION).document()
+    document_ref.set(test_case)
+
+    return {
+        "id": document_ref.id,
+        **test_case
+    }, None
+
+
+def get_test_cases(current_user: dict, filters: dict):
+    """Get test cases belonging to projects accessible to the user."""
+
+    projects = db.collection(PROJECTS_COLLECTION).where(
+        "member_ids", "array_contains", current_user["uid"]
+    ).stream()
+
+    project_ids = [project.id for project in projects]
+
+    if not project_ids:
+        return []
+
+    all_test_cases = []
+
+    for project_id in project_ids:
+
+        if filters.get("project_id") and filters["project_id"] != project_id:
+            continue
+
+        query = db.collection(TEST_CASES_COLLECTION).where(
+            "project_id", "==", project_id
+        )
+
+        if filters.get("task_id"):
+            query = query.where("task_id", "==", filters["task_id"])
+
+        if filters.get("status"):
+            query = query.where("status", "==", filters["status"])
+
+        for document in query.stream():
+            all_test_cases.append({
+                "id": document.id,
+                **document.to_dict()
+            })
+
+    return all_test_cases
+
+
+def get_test_case_by_id(test_case_id: str):
+    document = db.collection(TEST_CASES_COLLECTION).document(test_case_id).get()
+
+    if not document.exists:
+        return None
+
+    return {
+        "id": document.id,
+        **document.to_dict()
+    }
+
+
+def update_test_case(test_case_id: str, update_data: dict):
+    """Update an existing test case."""
+
+    document_ref = db.collection(TEST_CASES_COLLECTION).document(test_case_id)
+    document = document_ref.get()
+
+    if not document.exists:
+        return None
+
+    allowed_fields = {
+        "title",
+        "description",
+        "preconditions",
+        "steps",
+        "expected_result",
+        "priority",
+        "status",
+    }
+
+    update_data = {
+        key: value
+        for key, value in update_data.items()
+        if key in allowed_fields and value is not None
+    }
+
+    if not update_data:
+        return {
+            "id": document.id,
+            **document.to_dict()
+        }
+
+    update_data["updated_at"] = add_timestamps({}, is_new=False)["updated_at"]
+
+    document_ref.update(update_data)
+
+    updated_document = document_ref.get()
+
+    return {
+        "id": updated_document.id,
+        **updated_document.to_dict()
+    }
+
+
+def delete_test_case(test_case_id: str):
+    """Delete a test case."""
+
+    document_ref = db.collection(TEST_CASES_COLLECTION).document(test_case_id)
+    document = document_ref.get()
+
+    if not document.exists:
+        return False
+
+    document_ref.delete()
+
+    return True
