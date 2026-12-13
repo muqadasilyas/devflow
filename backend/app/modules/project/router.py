@@ -21,8 +21,11 @@ def create_project(
     project_data: ProjectCreate,
     current_user: dict = Depends(require_roles(UserRole.PROJECT_MANAGER))
 ):
+    if not service.all_users_exist(project_data.member_ids):
+        raise HTTPException(status_code=400, detail="Unknown member ID")
+
     project = service.create_project(
-        project_data.model_dump(),
+        project_data.model_dump(mode="json"),
         current_user
     )
 
@@ -94,6 +97,21 @@ def update_project(
         exclude_unset=True,
         mode="json"
     )
+
+    manager_id = update_data.get("manager_id") or existing_project["manager_id"]
+    member_ids = update_data.get("member_ids")
+
+    if member_ids is not None:
+        if not service.all_users_exist(member_ids):
+            raise HTTPException(status_code=400, detail="Unknown member ID")
+
+        update_data["member_ids"] = list(dict.fromkeys([manager_id, *member_ids]))
+
+    elif manager_id not in existing_project.get("member_ids", []):
+        raise HTTPException(
+            status_code=400,
+            detail="The new manager must be a project member"
+        )
 
     project = service.update_project(project_id, update_data)
 
@@ -209,3 +227,20 @@ def remove_project_member(
         "success": True,
         "message": "Member removed successfully"
     }
+
+@router.delete("/{project_id}")
+def delete_project(
+    project_id: str,
+    current_user: dict = Depends(get_current_user)
+):
+    project = _get_project_or_404(project_id)
+
+    if project["manager_id"] != current_user["uid"]:
+        raise HTTPException(
+            status_code=403,
+            detail="Only the project manager can delete this project"
+        )
+
+    service.delete_project(project_id)
+
+    return {"success": True, "message": "Project deleted successfully"}

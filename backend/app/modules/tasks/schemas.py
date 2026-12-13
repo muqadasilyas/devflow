@@ -47,6 +47,8 @@ class TaskCreate(BaseModel):
     assignee_id: str = Field(..., min_length=1)
     priority: TaskPriority
     due_date: Optional[date] = None
+    status: TaskStatus = TaskStatus.TO_DO
+    labels: list[str] = Field(default_factory=list)
 
 
 class TaskUpdate(BaseModel):
@@ -55,6 +57,7 @@ class TaskUpdate(BaseModel):
     assignee_id: Optional[str] = Field(default=None, min_length=1)
     priority: Optional[TaskPriority] = None
     due_date: Optional[date] = None
+    labels: Optional[list[str]] = None
 
 
 class TaskStatusUpdate(BaseModel):

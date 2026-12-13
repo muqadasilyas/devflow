@@ -46,6 +46,9 @@ def can_view_test_case(current_user: dict, test_case: dict):
         return True
 
     if role == "developer":
+        if not test_case.get("task_id"):
+            return True
+
         task = service.get_task_by_id(test_case["task_id"])
 
         return (
@@ -95,12 +98,18 @@ def get_test_cases(
     project_id: str = None,
     task_id: str = None,
     status: str = None,
+    priority: str = None,
+    assignee_id: str = None,
+    last_status: str = None,
     current_user: dict = Depends(get_current_user)
 ):
     filters = {
         "project_id": project_id,
         "task_id": task_id,
         "status": status,
+                "priority": priority,
+        "assignee_id": assignee_id,
+        "last_status": last_status,
     }
 
     test_cases = service.get_test_cases(current_user, filters)
@@ -165,7 +174,13 @@ def update_test_case(
         exclude_unset=True,
         mode="json"
     )
+    assignee_id = update_data.get("assignee_id")
 
+    if assignee_id and assignee_id not in project.get("member_ids", []):
+        raise HTTPException(
+            status_code=400,
+            detail="Assignee must be a member of the project"
+        )
     updated_test_case = service.update_test_case(
         test_case_id,
         update_data

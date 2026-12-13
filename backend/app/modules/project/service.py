@@ -18,11 +18,11 @@ def create_project(project_data: dict, current_user: dict):
     project = {
         **project_data,
         "manager_id": user_id,
-        "status": "planning",
-        "start_date": date.today().isoformat(),
-        "due_date": None,
+        "start_date": project_data.get("start_date") or date.today().isoformat(),
         "progress": 0,
-        "member_ids": [user_id],
+        "member_ids": list(dict.fromkeys(
+            [user_id, *project_data.get("member_ids", [])]
+        )),
         "created_by": user_id,
     }
 
@@ -106,7 +106,10 @@ def update_project(project_id: str, update_data: dict):
 
 USERS_COLLECTION = "users"
 
-PUBLIC_USER_FIELDS = ("full_name", "email", "role", "photo_url")
+PUBLIC_USER_FIELDS = (
+    "full_name", "email", "role", "photo_url",
+    "title", "avatar_color", "activity_status"
+)
 
 
 def _public_member(user_id: str, user_data: dict, manager_id: str):
@@ -172,3 +175,25 @@ def get_members(project: dict):
             )
 
     return members
+
+def all_users_exist(user_ids: list):
+    return all(
+        db.collection(USERS_COLLECTION).document(user_id).get().exists
+        for user_id in user_ids
+    )
+
+
+def delete_project(project_id: str):
+    """Delete a project and everything that belongs to it."""
+
+    for name in (
+        "tasks", "test_cases", "test_runs", "test_executions", "defects"
+    ):
+        documents = db.collection(name).where(
+            "project_id", "==", project_id
+        ).stream()
+
+        for document in documents:
+            document.reference.delete()
+
+    db.collection(PROJECTS_COLLECTION).document(project_id).delete()

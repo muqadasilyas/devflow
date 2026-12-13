@@ -22,7 +22,7 @@ def create_task(
     current_user: dict = Depends(get_current_user)
 ):
     task, error = service.create_task(
-        task_data.model_dump(),
+        task_data.model_dump(mode="json"),
         current_user
     )
 
@@ -184,3 +184,24 @@ def update_task_status(
         "message": "Task status updated successfully",
         "data": task
     }
+@router.delete("/{task_id}")
+def delete_task(
+    task_id: str,
+    current_user: dict = Depends(get_current_user)
+):
+    task = service.get_task_by_id(task_id)
+
+    if task is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+
+    project = service.get_project_by_id(task["project_id"])
+
+    if project is None or project.get("manager_id") != current_user["uid"]:
+        raise HTTPException(
+            status_code=403,
+            detail="Only the project manager can delete tasks"
+        )
+
+    service.delete_task(task_id)
+
+    return {"success": True, "message": "Task deleted successfully"}

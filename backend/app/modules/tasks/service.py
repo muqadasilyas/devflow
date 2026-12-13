@@ -50,7 +50,7 @@ def create_task(task_data: dict, current_user: dict):
             if hasattr(task_data.get("due_date"), "isoformat")
             else task_data.get("due_date")
         ),
-        "status": "to_do",
+      
         "created_by": current_user["uid"],
         "comments_count": 0,
     }
@@ -140,6 +140,7 @@ def update_task(task_id: str, update_data: dict):
         "assignee_id",
         "priority",
         "due_date",
+        "labels",
     }
 
     update_data = {
@@ -188,3 +189,5 @@ def update_task_status(task_id: str, new_status: str):
         "id": updated_document.id,
         **updated_document.to_dict()
     }
+def delete_task(task_id: str):
+    db.collection(TASKS_COLLECTION).document(task_id).delete()

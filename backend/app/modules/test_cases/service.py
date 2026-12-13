@@ -46,17 +46,24 @@ def create_test_case(test_case_data: dict, current_user: dict):
     if current_user["uid"] not in project.get("member_ids", []):
         return None, "You do not have access to this project"
 
-    task = get_task_by_id(task_id)
+    if task_id:
+        task = get_task_by_id(task_id)
 
-    if task is None:
-        return None, "Task not found"
+        if task is None:
+            return None, "Task not found"
 
-    if task.get("project_id") != project_id:
-        return None, "Task does not belong to this project"
+        if task.get("project_id") != project_id:
+            return None, "Task does not belong to this project"
+
+    assignee_id = test_case_data.get("assignee_id")
+
+    if assignee_id and assignee_id not in project.get("member_ids", []):
+        return None, "Assignee must be a member of the project"
 
     test_case = {
         **test_case_data,
         "status": "active",
+        "last_executed_at": None,
         "created_by": current_user["uid"],
     }
 
@@ -97,8 +104,9 @@ def get_test_cases(current_user: dict, filters: dict):
         if filters.get("task_id"):
             query = query.where("task_id", "==", filters["task_id"])
 
-        if filters.get("status"):
-            query = query.where("status", "==", filters["status"])
+        for field in ["status", "priority", "assignee_id", "last_status"]:
+            if filters.get(field):
+                query = query.where(field, "==", filters[field])
 
         for document in query.stream():
             all_test_cases.append({
@@ -138,6 +146,10 @@ def update_test_case(test_case_id: str, update_data: dict):
         "expected_result",
         "priority",
         "status",
+                "type",
+        "assignee_id",
+        "actual_result",
+        "last_status",
     }
 
     update_data = {
@@ -168,6 +180,28 @@ def delete_test_case(test_case_id: str):
     """Delete a test case."""
 
     document_ref = db.collection(TEST_CASES_COLLECTION).document(test_case_id)
+    runs = db.collection("test_runs").where(
+        "test_case_ids", "array_contains", test_case_id
+    ).stream()
+
+    for run in runs:
+        data = run.to_dict()
+        results = data.get("results", {})
+        results.pop(test_case_id, None)
+
+        run.reference.update({
+            "test_case_ids": [
+                i for i in data["test_case_ids"] if i != test_case_id
+            ],
+            "results": results,
+        })
+
+    defects = db.collection("defects").where(
+        "test_case_id", "==", test_case_id
+    ).stream()
+
+    for defect in defects:
+        defect.reference.update({"test_case_id": None})
     document = document_ref.get()
 
     if not document.exists:
