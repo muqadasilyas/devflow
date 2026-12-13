@@ -13,7 +13,7 @@ All documents have `created_at` and `updated_at` timestamps unless noted. "ID" m
 | activity_status | string | optional: online, away, offline |
 | notification_preferences | map | optional, 6 booleans |
 
-Missing optional fields: the frontend applies its own defaults.
+The optional fields may be missing from a document.
 
 ## projects/{id} (Built)
 | Field | Type | Notes |
