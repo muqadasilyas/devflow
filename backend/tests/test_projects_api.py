@@ -10,7 +10,8 @@ client = TestClient(app)
 def mock_current_user():
     return {
         "uid": "test-manager-123",
-        "email": "manager@example.com"
+        "email": "manager@example.com",
+        "role": "project_manager"
     }
 
 @pytest.fixture(autouse=True)

@@ -1,7 +1,8 @@
-
 from fastapi import FastAPI, Depends
 from fastapi.security import HTTPBearer
 from fastapi import Request
+from fastapi.middleware.cors import CORSMiddleware
+import os
 from fastapi.responses import JSONResponse
 from app.shared.exceptions import DevFlowException
 from app.middleware.auth import get_current_user
@@ -10,12 +11,33 @@ from app.modules.project.router import router as projects_router
 from app.modules.tasks.router import router as tasks_router
 from app.modules.test_cases.router import router as test_cases_router
 from app.modules.users.router import router as users_router
+
 security = HTTPBearer()
+
 app = FastAPI(
     title="DevFlow API",
     description="Backend for DevFlow",
     version="1.0.0"
 )
+
+origins = [
+    origin.strip()
+    for origin in os.getenv(
+        "CORS_ORIGINS",
+        "http://localhost:5173,http://127.0.0.1:5173"
+    ).split(",")
+    if origin.strip()
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
 @app.exception_handler(DevFlowException)
 async def devflow_exception_handler(
     request: Request,
@@ -29,10 +51,14 @@ async def devflow_exception_handler(
             "error_code": exc.error_code
         }
     )
+
+
 app.include_router(users_router)
 app.include_router(projects_router)
 app.include_router(tasks_router)
 app.include_router(test_cases_router)
+
+
 @app.get("/")
 def home():
     return {"message": "DevFlow API is running"}

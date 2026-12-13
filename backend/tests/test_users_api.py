@@ -2,8 +2,7 @@ from fastapi.testclient import TestClient
 from unittest.mock import MagicMock
 from app.modules.users import router as users_router
 from app.main import app
-from app.middleware.auth import get_current_user
-
+from app.middleware.auth import get_current_user, get_firebase_user
 client = TestClient(app)
 
 
@@ -15,7 +14,7 @@ def mock_current_user():
 
 
 app.dependency_overrides[get_current_user] = mock_current_user
-
+app.dependency_overrides[get_firebase_user] = mock_current_user
 def test_create_user_profile(monkeypatch):
     mock_db = MagicMock()
     mock_user_ref = MagicMock()

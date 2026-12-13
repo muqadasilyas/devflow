@@ -42,3 +42,18 @@ class ProjectUpdate(BaseModel):
     description: Optional[ProjectDescription] = None
     status: Optional[ProjectStatus] = None
     due_date: Optional[date] = None
+
+MemberEmail = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True,
+        to_lower=True,
+        min_length=3,
+        max_length=254,
+        pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+    )
+]
+
+
+class ProjectMemberAdd(BaseModel):
+    email: MemberEmail

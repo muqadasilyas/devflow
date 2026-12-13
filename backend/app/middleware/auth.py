@@ -5,29 +5,17 @@ from app.core.firebase import db
 
 security = HTTPBearer()
 
-def get_current_user(
+
+def get_firebase_user(
     credentials: HTTPAuthorizationCredentials = Depends(security)
 ):
-    token = credentials.credentials
+    """Verify the Firebase ID token only.
 
+    Used by routes that must work before a Firestore profile exists
+    (for example, creating the profile right after sign-up).
+    """
     try:
-        decoded_token = auth.verify_id_token(token)
-        uid = decoded_token["uid"]
-
-        user_doc = db.collection("users").document(uid).get()
-
-        if not user_doc.exists:
-            raise HTTPException(
-                status_code=404,
-                detail="User profile not found"
-            )
-
-        user_data = user_doc.to_dict()
-
-        decoded_token["role"] = user_data.get("role", "member")
-
-        return decoded_token
-
+        return auth.verify_id_token(credentials.credentials)
     except Exception as error:
         print("Firebase token verification error:", str(error))
 
@@ -35,3 +23,21 @@ def get_current_user(
             status_code=401,
             detail="Invalid or expired authentication token"
         )
+
+
+def get_current_user(
+    decoded_token: dict = Depends(get_firebase_user)
+):
+    """Verify the token and load the user's profile role from Firestore."""
+    user_doc = db.collection("users").document(decoded_token["uid"]).get()
+
+    if not user_doc.exists:
+        raise HTTPException(
+            status_code=404,
+            detail="User profile not found"
+        )
+
+    user_data = user_doc.to_dict()
+    decoded_token["role"] = user_data.get("role", "member")
+
+    return decoded_token

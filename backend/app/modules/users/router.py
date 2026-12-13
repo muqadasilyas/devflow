@@ -1,11 +1,14 @@
 from fastapi import APIRouter, Depends, HTTPException
-from app.middleware.auth import get_current_user
+from datetime import datetime, timezone
+from app.middleware.auth import get_current_user, get_firebase_user
 from app.core.firebase import db
 from app.modules.users.schemas import UserProfileCreate, UserProfileUpdate
+
 router = APIRouter(
     prefix="/api/users",
     tags=["Users"]
 )
+
 
 @router.get("/me")
 def get_my_profile(
@@ -24,10 +27,11 @@ def get_my_profile(
 
     return user_doc.to_dict()
 
+
 @router.post("/profile")
 def create_user_profile(
     profile: UserProfileCreate,
-    current_user: dict = Depends(get_current_user)
+    current_user: dict = Depends(get_firebase_user)
 ):
     uid = current_user["uid"]
 
@@ -39,12 +43,16 @@ def create_user_profile(
             detail="User profile already exists"
         )
 
+    now = datetime.now(timezone.utc)
+
     user_data = {
         "uid": uid,
         "email": current_user.get("email"),
         "full_name": profile.full_name,
-        "photo_url": profile.photo_url,
-        "role": "developer"
+        "photo_url": str(profile.photo_url) if profile.photo_url else None,
+        "role": profile.role.value,
+        "created_at": now,
+        "updated_at": now
     }
 
     user_ref.set(user_data)
@@ -53,6 +61,8 @@ def create_user_profile(
         "message": "User profile created successfully",
         "user": user_data
     }
+
+
 @router.put("/me")
 def update_my_profile(
     profile: UserProfileUpdate,
@@ -68,13 +78,15 @@ def update_my_profile(
             detail="User profile not found"
         )
 
-    update_data = profile.model_dump(exclude_unset=True)
+    update_data = profile.model_dump(exclude_unset=True, mode="json")
 
     if not update_data:
         raise HTTPException(
             status_code=400,
             detail="No fields provided for update"
         )
+
+    update_data["updated_at"] = datetime.now(timezone.utc)
 
     user_ref.update(update_data)
 
