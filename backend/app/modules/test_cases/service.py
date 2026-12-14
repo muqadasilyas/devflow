@@ -165,6 +165,8 @@ def update_test_case(test_case_id: str, update_data: dict):
         }
 
     update_data["updated_at"] = add_timestamps({}, is_new=False)["updated_at"]
+    if update_data.get("last_status") not in (None, "not_run"):
+        update_data["last_executed_at"] = update_data["updated_at"]
 
     document_ref.update(update_data)
 
