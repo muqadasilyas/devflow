@@ -182,6 +182,11 @@ def delete_test_case(test_case_id: str):
     """Delete a test case."""
 
     document_ref = db.collection(TEST_CASES_COLLECTION).document(test_case_id)
+    document = document_ref.get()
+
+    if not document.exists:
+        return False
+
     runs = db.collection("test_runs").where(
         "test_case_ids", "array_contains", test_case_id
     ).stream()
@@ -204,10 +209,6 @@ def delete_test_case(test_case_id: str):
 
     for defect in defects:
         defect.reference.update({"test_case_id": None})
-    document = document_ref.get()
-
-    if not document.exists:
-        return False
 
     document_ref.delete()
 
