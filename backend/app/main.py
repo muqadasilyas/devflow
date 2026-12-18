@@ -11,7 +11,11 @@ from app.modules.project.router import router as projects_router
 from app.modules.tasks.router import router as tasks_router
 from app.modules.test_cases.router import router as test_cases_router
 from app.modules.users.router import router as users_router
-
+from app.modules.team.router import router as team_router
+from app.modules.test_runs.router import (
+    router as test_runs_router,
+    executions_router
+)
 security = HTTPBearer()
 
 app = FastAPI(
@@ -57,7 +61,9 @@ app.include_router(users_router)
 app.include_router(projects_router)
 app.include_router(tasks_router)
 app.include_router(test_cases_router)
-
+app.include_router(team_router)
+app.include_router(test_runs_router)
+app.include_router(executions_router)
 
 @app.get("/")
 def home():
