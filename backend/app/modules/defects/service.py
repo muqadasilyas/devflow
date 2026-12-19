@@ -2,6 +2,7 @@ from datetime import date
 from app.modules.activities.service import record_activity
 from app.core.firebase import db
 from app.shared.firestore_utils import add_timestamps, get_current_timestamp
+from app.modules.notifications.service import notify
 
 
 DEFECTS_COLLECTION = "defects"
@@ -183,7 +184,7 @@ def _award(user_id: str, project_id: str, defect_id: str, points: int, reason: s
         "points": points,
         "reason": reason,
     }))
-
+    notify(user_id, "reward", f"You earned {points} points", reason, "/defects")
 
 def _assign(defect_id: str, project_id: str, user_id: str, workload: dict, auto: bool):
     """Fields to store when a defect is assigned. Awards the busy-developer bonus."""
@@ -273,8 +274,28 @@ def create_defect(defect_data: dict, current_user: dict):
         defect["title"], reference.id
     )
 
-    return {"id": reference.id, **defect}
+    assignee = defect.get("assignee_id")
 
+    if assignee and assignee != current_user["uid"]:
+        notify(
+            assignee, "defect_reported", "Defect assigned to you",
+            defect["title"] + (
+                " (assigned automatically: you have the lowest workload)"
+                if defect["auto_assigned"] else ""
+            ),
+            "/defects"
+        )
+
+    if (
+        defect["severity"] == "critical"
+        and project["manager_id"] not in (current_user["uid"], assignee)
+    ):
+        notify(
+            project["manager_id"], "defect_reported", "Critical defect reported",
+            defect["title"], "/defects"
+        )
+
+    return {"id": reference.id, **defect}
 
 def get_defects(current_user: dict, project_id: str = None, filters: dict = None):
     if project_id:
@@ -356,12 +377,26 @@ def update_defect(defect_id: str, update_data: dict, current_user: dict):
             f"moved defect to {changes['status'].replace('_', ' ')}",
             defect["title"], defect_id
         )
+        # Tell the reporter and the assignee, except the person who made the change.
+        current_assignee = changes.get("assignee_id") or defect.get("assignee_id")
+
+        for person in {defect.get("reporter_id"), current_assignee} - {None, current_user["uid"]}:
+            notify(
+                person, "defect_status", "Defect status changed",
+                f"{defect['title']} is now {changes['status'].replace('_', ' ')}",
+                "/defects"
+            )
 
     if changes.get("assignee_id") and changes["assignee_id"] != defect.get("assignee_id"):
         record_activity(
             project["id"], current_user, "defect", "reassigned defect",
             defect["title"], defect_id
         )
+        if changes["assignee_id"] != current_user["uid"]:
+            notify(
+                changes["assignee_id"], "defect_reported", "Defect assigned to you",
+                defect["title"], "/defects"
+            )
 
     return _load_defect(defect_id)
 

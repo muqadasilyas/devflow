@@ -2,6 +2,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from app.modules.activities.service import record_activity
 from app.middleware.auth import get_current_user
+from app.modules.notifications.service import notify
 from app.modules.tasks.schemas import (
     TaskCreate,
     TaskUpdate,
@@ -34,6 +35,11 @@ def create_task(
     record_activity(
         task["project_id"], current_user, "task", "created task", task["title"], task["id"]
     )
+    if task["assignee_id"] != current_user["uid"]:
+        notify(
+            task["assignee_id"], "task_assigned", "New task assigned to you",
+            task["title"], "/tasks"
+        )
     return {
         "success": True,
         "message": "Task created successfully",
@@ -136,6 +142,17 @@ def update_task(
             status_code=400,
             detail="Assignee must be a member of the project"
         )
+    new_assignee = update_data.get("assignee_id")
+
+    if (
+        new_assignee
+        and new_assignee != existing_task.get("assignee_id")
+        and new_assignee != current_user["uid"]
+    ):
+        notify(
+            new_assignee, "task_assigned", "New task assigned to you",
+            existing_task["title"], "/tasks"
+        )
     return {
         "success": True,
         "message": "Task updated successfully",
@@ -185,6 +202,14 @@ def update_task_status(
         f"moved task to {task_data.status.value.replace('_', ' ')}",
         existing_task["title"], task_id
     )
+    # Tell the manager when someone else moves a task.
+    if project.get("manager_id") and project["manager_id"] != user_id:
+        notify(
+            project["manager_id"], "project_update", "Task status changed",
+            f"{existing_task['title']} was moved to "
+            f"{task_data.status.value.replace('_', ' ')}",
+            "/tasks"
+        )
     return {
         "success": True,
         "message": "Task status updated successfully",

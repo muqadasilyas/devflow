@@ -2,6 +2,7 @@ from datetime import date
 from app.modules.activities.service import record_activity
 from app.core.firebase import db
 from app.shared.firestore_utils import add_timestamps, get_current_timestamp
+from app.modules.notifications.service import notify
 
 
 RUNS_COLLECTION = "test_runs"
@@ -81,13 +82,22 @@ def _record_execution(project: dict, test_case_id: str, test_run_id, data: dict,
     reference = db.collection(EXECUTIONS_COLLECTION).document()
     reference.set(execution)
 
-    db.collection(TEST_CASES_COLLECTION).document(test_case_id).update(
+    case_ref = db.collection(TEST_CASES_COLLECTION).document(test_case_id)
+    case_title = (case_ref.get().to_dict() or {}).get("title", "A test case")
+
+    case_ref.update(
         add_timestamps({
             "last_status": data["status"],
             "actual_result": data.get("actual_result", ""),
             "last_executed_at": executed_at,
         }, is_new=False)
     )
+
+    if data["status"] == "failed" and project["manager_id"] != current_user["uid"]:
+        notify(
+            project["manager_id"], "test_result", "Test failed",
+            case_title, "/test-runs"
+        )
 
     return {"id": reference.id, **execution}
 

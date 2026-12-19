@@ -1,8 +1,8 @@
+
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.middleware.auth import get_current_user
-from app.modules.activities import service
-from app.modules.activities.schemas import ActivityKind
+from app.modules.activities.service import get_project_activities
 
 
 router = APIRouter(
@@ -13,16 +13,21 @@ router = APIRouter(
 
 @router.get("")
 def get_activities(
-    project_id: str = None,
-    kind: ActivityKind = None,
-    limit: int = service.DEFAULT_LIMIT,
+    project_id: str,
+    kind: str = None,
+    limit: int = None,
     current_user: dict = Depends(get_current_user)
 ):
-    try:
-        activities = service.get_activities(
-            current_user, project_id, kind.value if kind else None, limit
-        )
-    except service.ActivityError as error:
-        raise HTTPException(status_code=error.status_code, detail=error.message)
+    activities = get_project_activities(project_id, current_user, kind, limit)
 
-    return {"success": True, "data": activities}
+    if activities is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Project not found or access denied"
+        )
+
+    return {
+        "success": True,
+        "message": "Activities retrieved successfully",
+        "data": activities
+    }

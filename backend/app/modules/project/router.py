@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from app.modules.activities.service import get_user_name, record_activity
 from app.middleware.auth import get_current_user
+from app.modules.notifications.service import notify
 from app.modules.project.schemas import (
     ProjectCreate,
     ProjectMemberAdd,
@@ -195,6 +196,10 @@ def add_project_member(
         project_id, current_user, "team", "added member",
         user.get("full_name") or user["email"], user["uid"]
     )
+    notify(
+        user["uid"], "project_update", "You were added to a project",
+        project["name"], f"/projects/{project_id}"
+    )
     return {
         "success": True,
         "message": "Member added successfully",
@@ -231,6 +236,10 @@ def remove_project_member(
     record_activity(
         project_id, current_user, "team", "removed member",
         get_user_name(user_id), user_id
+    )
+    notify(
+        user_id, "project_update", "You were removed from a project",
+        project["name"]
     )
     return {
         "success": True,
