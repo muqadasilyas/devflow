@@ -1,5 +1,5 @@
 from datetime import date
-
+from app.modules.activities.service import record_activity
 from app.core.firebase import db
 from app.shared.firestore_utils import add_timestamps, get_current_timestamp
 
@@ -109,7 +109,12 @@ def create_test_run(run_data: dict, current_user: dict):
     })
 
     reference = db.collection(RUNS_COLLECTION).document()
+    reference = db.collection(RUNS_COLLECTION).document()
     reference.set(run)
+
+    record_activity(
+        project["id"], current_user, "test", "created test run", run["name"], reference.id
+    )
 
     return {"id": reference.id, **run}
 
@@ -195,8 +200,12 @@ def record_run_result(run_id: str, test_case_id: str, result_data: dict, current
         add_timestamps({"results": results}, is_new=False)
     )
 
-    return {"run": _load_run(run_id), "execution": execution}
+    record_activity(
+        project["id"], current_user, "test",
+        f"marked a test case {result_data['status']} in test run", run["name"], run_id
+    )
 
+    return {"run": _load_run(run_id), "execution": execution}
 
 def _load_test_case(test_case_id: str):
     document = db.collection(TEST_CASES_COLLECTION).document(test_case_id).get()
@@ -213,8 +222,15 @@ def execute_test_case(test_case_id: str, execution_data: dict, current_user: dic
     test_case = _load_test_case(test_case_id)
     project = _get_project(test_case["project_id"], current_user, must_execute=True)
 
-    return _record_execution(project, test_case_id, None, execution_data, current_user)
+    execution = _record_execution(project, test_case_id, None, execution_data, current_user)
 
+    record_activity(
+        project["id"], current_user, "test",
+        f"marked a test case {execution_data['status']}",
+        test_case.get("title", ""), test_case_id
+    )
+
+    return execution
 
 def get_executions(test_case_id: str, current_user: dict):
     test_case = _load_test_case(test_case_id)

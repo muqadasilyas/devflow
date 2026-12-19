@@ -1,6 +1,6 @@
 
 from fastapi import APIRouter, Depends, HTTPException
-
+from app.modules.activities.service import record_activity
 from app.middleware.auth import get_current_user
 from app.modules.tasks.schemas import (
     TaskCreate,
@@ -31,7 +31,9 @@ def create_task(
             raise HTTPException(status_code=404, detail=error)
 
         raise HTTPException(status_code=403, detail=error)
-
+    record_activity(
+        task["project_id"], current_user, "task", "created task", task["title"], task["id"]
+    )
     return {
         "success": True,
         "message": "Task created successfully",
@@ -178,7 +180,11 @@ def update_task_status(
         task_id,
         task_data.status.value
     )
-
+    record_activity(
+        existing_task["project_id"], current_user, "task",
+        f"moved task to {task_data.status.value.replace('_', ' ')}",
+        existing_task["title"], task_id
+    )
     return {
         "success": True,
         "message": "Task status updated successfully",

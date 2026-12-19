@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-
+from app.modules.activities.service import get_user_name, record_activity
 from app.middleware.auth import get_current_user
 from app.modules.project.schemas import (
     ProjectCreate,
@@ -28,7 +28,10 @@ def create_project(
         project_data.model_dump(mode="json"),
         current_user
     )
-
+    record_activity(
+        project["id"], current_user, "project", "created project",
+        project["name"], project["id"]
+    )
     return {
         "success": True,
         "message": "Project created successfully",
@@ -188,7 +191,10 @@ def add_project_member(
         )
 
     service.add_member(project_id, user["uid"])
-
+    record_activity(
+        project_id, current_user, "team", "added member",
+        user.get("full_name") or user["email"], user["uid"]
+    )
     return {
         "success": True,
         "message": "Member added successfully",
@@ -222,7 +228,10 @@ def remove_project_member(
         )
 
     service.remove_member(project_id, user_id)
-
+    record_activity(
+        project_id, current_user, "team", "removed member",
+        get_user_name(user_id), user_id
+    )
     return {
         "success": True,
         "message": "Member removed successfully"

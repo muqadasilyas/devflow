@@ -1,5 +1,5 @@
 from datetime import date
-
+from app.modules.activities.service import record_activity
 from app.core.firebase import db
 from app.shared.firestore_utils import add_timestamps, get_current_timestamp
 
@@ -267,6 +267,12 @@ def create_defect(defect_data: dict, current_user: dict):
 
     reference.set(defect)
 
+    record_activity(
+        project["id"], current_user, "defect",
+        "reported defect (assigned automatically)" if defect["auto_assigned"] else "reported defect",
+        defect["title"], reference.id
+    )
+
     return {"id": reference.id, **defect}
 
 
@@ -343,6 +349,19 @@ def update_defect(defect_id: str, update_data: dict, current_user: dict):
     db.collection(DEFECTS_COLLECTION).document(defect_id).update(
         add_timestamps(changes, is_new=False)
     )
+
+    if changes.get("status") and changes["status"] != defect["status"]:
+        record_activity(
+            project["id"], current_user, "defect",
+            f"moved defect to {changes['status'].replace('_', ' ')}",
+            defect["title"], defect_id
+        )
+
+    if changes.get("assignee_id") and changes["assignee_id"] != defect.get("assignee_id"):
+        record_activity(
+            project["id"], current_user, "defect", "reassigned defect",
+            defect["title"], defect_id
+        )
 
     return _load_defect(defect_id)
 

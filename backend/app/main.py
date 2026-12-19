@@ -17,6 +17,7 @@ from app.modules.test_runs.router import (
     executions_router
 )
 from app.modules.defects.router import router as defects_router
+from app.modules.activities.router import router as activities_router
 security = HTTPBearer()
 
 app = FastAPI(
@@ -66,7 +67,7 @@ app.include_router(team_router)
 app.include_router(defects_router)
 app.include_router(test_runs_router)
 app.include_router(executions_router)
-
+app.include_router(activities_router)
 @app.get("/")
 def home():
     return {"message": "DevFlow API is running"}

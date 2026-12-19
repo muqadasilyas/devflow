@@ -1,6 +1,6 @@
 
 from fastapi import APIRouter, Depends, HTTPException
-
+from app.modules.activities.service import record_activity
 from app.middleware.auth import get_current_user
 from app.modules.test_cases.schemas import TestCaseCreate, TestCaseUpdate
 from app.modules.test_cases import service
@@ -85,7 +85,10 @@ def create_test_case(
             raise HTTPException(status_code=404, detail=error)
 
         raise HTTPException(status_code=400, detail=error)
-
+    record_activity(
+        test_case["project_id"], current_user, "test", "created test case",
+        test_case["title"], test_case["id"]
+    )
     return {
         "success": True,
         "message": "Test case created successfully",
