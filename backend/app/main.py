@@ -16,6 +16,7 @@ from app.modules.test_runs.router import (
     router as test_runs_router,
     executions_router
 )
+from app.modules.defects.router import router as defects_router
 security = HTTPBearer()
 
 app = FastAPI(
@@ -62,6 +63,7 @@ app.include_router(projects_router)
 app.include_router(tasks_router)
 app.include_router(test_cases_router)
 app.include_router(team_router)
+app.include_router(defects_router)
 app.include_router(test_runs_router)
 app.include_router(executions_router)
 
