@@ -160,3 +160,33 @@ def test_a_broken_database_cannot_break_the_action(fake_db, monkeypatch):
     monkeypatch.setattr(activities, "db", Broken())
 
     assert report().status_code == 201
+
+def test_invitation_notifies_an_existing_user_and_acceptance_notifies_the_manager(fake_db, monkeypatch):
+    from app.modules.invitations import service as invitations
+
+    monkeypatch.setattr(invitations, "db", fake_db)
+    acting_as(MANAGER)
+
+    created = client.post("/api/invitations", json={"email": "n@x.com", "project_id": "p1"})
+
+    assert created.status_code == 200
+    assert titles(fake_db, "n1") == ["You were invited to a project"]
+    feed = client.get("/api/activities?project_id=p1").json()["data"]
+    assert (feed[0]["detail"], feed[0]["context"]) == ("invited", "n@x.com")
+
+    acting_as({"uid": "n1", "email": "n@x.com", "role": "developer"})
+    client.post(f"/api/invitations/{created.json()['data']['id']}/accept")
+
+    assert "n1" in fake_db.collection("projects").document("p1").get().to_dict()["member_ids"]
+    assert titles(fake_db, "m1") == ["Invitation accepted"]
+
+
+def test_invitation_for_an_email_without_an_account_still_works(fake_db, monkeypatch):
+    from app.modules.invitations import service as invitations
+
+    monkeypatch.setattr(invitations, "db", fake_db)
+    acting_as(MANAGER)
+
+    response = client.post("/api/invitations", json={"email": "nobody@x.com", "project_id": "p1"})
+
+    assert response.status_code == 200

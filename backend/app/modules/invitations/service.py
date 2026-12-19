@@ -83,6 +83,18 @@ def get_invitations(user_id: str, user_email: str):
     for doc in list(sent) + list(received):
         invitations[doc.id] = {"id": doc.id, **(doc.to_dict() or {})}
 
+    # Add names so the screen can say who invited you to what.
+    for invitation in invitations.values():
+        project = db.collection(PROJECTS).document(invitation["project_id"]).get()
+        inviter = db.collection("users").document(invitation["invited_by"]).get()
+
+        invitation["project_name"] = (
+            (project.to_dict() or {}).get("name") if project.exists else None
+        )
+        invitation["invited_by_name"] = (
+            (inviter.to_dict() or {}).get("full_name") if inviter.exists else None
+        )
+
     return list(invitations.values())
 
 
