@@ -7,6 +7,10 @@ from fastapi.responses import JSONResponse
 from app.shared.exceptions import DevFlowException
 from app.middleware.auth import get_current_user
 
+from app.modules.activities.router import router as activities_router
+from app.modules.notifications.router import router as notifications_router
+from app.modules.invitations.router import router as invitations_router
+from app.modules.reports.router import router as reports_router
 from app.modules.project.router import router as projects_router
 from app.modules.tasks.router import router as tasks_router
 from app.modules.test_cases.router import router as test_cases_router
@@ -57,7 +61,10 @@ async def devflow_exception_handler(
         }
     )
 
-
+app.include_router(activities_router)
+app.include_router(notifications_router)
+app.include_router(invitations_router)
+app.include_router(reports_router)
 app.include_router(users_router)
 app.include_router(projects_router)
 app.include_router(tasks_router)
