@@ -467,54 +467,6 @@ The following limitations are currently identified:
 
 ---
 
-## Contributing
-
-Contributions are welcome.
-
-Follow these steps to contribute:
-
-### Contribution Workflow
-
-**1. Create a branch from `develop`:**
-
-```bash
-git checkout develop
-git pull origin develop
-git checkout -b feature/<module>-<short-topic>
-```
-
-For bug fixes:
-
-```bash
-git checkout -b fix/<module>-<short-topic>
-```
-
-**2. Make small commits using conventional commit messages:**
-
-| Prefix | Purpose |
-|---|---|
-| `feat:` | New feature |
-| `fix:` | Bug fix |
-| `refactor:` | Code improvement |
-| `docs:` | Documentation update |
-| `test:` | Add or update tests |
-
-**3. Run the checks described in the Testing and Quality Checks section.**
-
-**4. Open a pull request**, link the relevant issue, and wait for CI and one review from another member.
-
-**5. Squash-merge** once approved.
-
-### Security Reminder
-
-Never commit:
-
-- `serviceAccountKey.json`
-- `.env` files
-- Private keys
-- Other sensitive credentials
-
----
 
 ## Troubleshooting
 
@@ -527,13 +479,8 @@ Never commit:
 | Firebase is not configured | Complete `frontend/.env.local` and restart `npm run dev`. |
 | `npm run build` fails while fetching fonts | Allow network access to Google Fonts or self-host the font. |
 
----
 
-## License
 
-Add your chosen license here.
-
----
 
 <p align="center">
   <strong>DevFlow — Build Better. Test Smarter. Deliver Quality.</strong>
