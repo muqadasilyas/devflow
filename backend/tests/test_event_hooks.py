@@ -80,10 +80,9 @@ def test_resolving_notifies_the_reporter_and_pays_the_developer(fake_db):
     acting_as(DEV)
     client.patch(f"/api/defects/{defect_id}", json={"status": "resolved"})
 
-    assert "Defect status changed" in titles(fake_db, "q1")
+    assert "Defect ready for retest" in titles(fake_db, "q1")
     assert any(t.startswith("You earned") for t in titles(fake_db, "d1"))
-    assert "Defect status changed" not in titles(fake_db, "d1")  # they made the change
-
+    assert "Defect ready for retest" not in titles(fake_db, "d1")  # they made the change
 
 def test_reassigning_notifies_the_new_developer(fake_db):
     defect_id = report().json()["data"]["id"]
@@ -190,3 +189,60 @@ def test_invitation_for_an_email_without_an_account_still_works(fake_db, monkeyp
     response = client.post("/api/invitations", json={"email": "nobody@x.com", "project_id": "p1"})
 
     assert response.status_code == 200
+
+def test_resolved_defect_asks_the_qa_of_the_linked_test_case_to_retest(fake_db):
+    fake_db.collection("users").document("q2").set({"full_name": "Quentin", "role": "qa_engineer"})
+    fake_db.collection("projects").document("p1").update({"member_ids": ["m1", "q1", "d1", "q2"]})
+    fake_db.collection("test_cases").document("c1").update({"assignee_id": "q2"})
+    defect_id = report(test_case_id="c1").json()["data"]["id"]
+
+    acting_as(DEV)
+    client.patch(f"/api/defects/{defect_id}", json={"status": "resolved"})
+
+    assert titles(fake_db, "q1") == ["Defect ready for retest"]  # the reporter
+    assert titles(fake_db, "q2") == ["Defect ready for retest"]  # the test case's tester
+    assert "retest" in inbox(fake_db, "q1")[0]["message"]
+
+
+def test_failed_retest_reopens_and_tells_the_developer(fake_db):
+    defect_id = report().json()["data"]["id"]
+    acting_as(DEV)
+    client.patch(f"/api/defects/{defect_id}", json={"status": "resolved"})
+
+    acting_as(QA)
+    client.patch(f"/api/defects/{defect_id}", json={"status": "open"})
+
+    assert "Defect reopened" in titles(fake_db, "d1")
+
+
+def test_deadline_reminders_once_per_stage(fake_db):
+    from datetime import date, timedelta
+
+    today = date.today()
+    tasks = fake_db.collection("tasks")
+    tasks.document("late").set({"title": "Late one", "assignee_id": "d1", "status": "to_do",
+                                "due_date": (today - timedelta(days=1)).isoformat()})
+    tasks.document("soon").set({"title": "Soon one", "assignee_id": "d1", "status": "to_do",
+                                "due_date": (today + timedelta(days=1)).isoformat()})
+    tasks.document("far").set({"title": "Far one", "assignee_id": "d1", "status": "to_do",
+                               "due_date": (today + timedelta(days=30)).isoformat()})
+    tasks.document("done").set({"title": "Done one", "assignee_id": "d1", "status": "done",
+                                "due_date": (today - timedelta(days=5)).isoformat()})
+    acting_as(DEV)
+
+    first = client.get("/api/notifications").json()["data"]
+    assert sorted(n["title"] for n in first) == ["Task due soon", "Task overdue"]
+
+    # Opening again does not repeat them, and deleting one does not bring it back.
+    client.delete(f"/api/notifications/{first[0]['id']}")
+    second = client.get("/api/notifications").json()["data"]
+    assert len(second) == 1
+
+
+def test_deadline_reminders_respect_the_setting(fake_db):
+    fake_db.collection("tasks").document("late").set({
+        "title": "Late", "assignee_id": "d1", "status": "to_do", "due_date": "2020-01-01"})
+    fake_db.collection("users").document("d1").update({"notification_preferences": {"deadlines": False}})
+    acting_as(DEV)
+
+    assert client.get("/api/notifications").json()["data"] == []

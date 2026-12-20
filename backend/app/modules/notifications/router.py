@@ -6,7 +6,8 @@ from app.modules.notifications.service import (
     get_notifications,
     mark_notification_read,
     mark_all_notifications_read,
-    delete_notification
+    delete_notification,
+    check_deadlines
 )
 
 
@@ -20,6 +21,7 @@ router = APIRouter(
 def list_notifications(
     current_user: dict = Depends(get_current_user)
 ):
+    check_deadlines(current_user["uid"])  # adds "due soon" and "overdue" reminders
     notifications = get_notifications(current_user["uid"])
 
     return {

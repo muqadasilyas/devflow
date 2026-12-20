@@ -1,5 +1,5 @@
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 import logging
 from app.core.firebase import db
 
@@ -172,3 +172,45 @@ def notify(
         create_notification(user_id, notification_type, title, message, link)
     except Exception:
         logger.exception("Could not send notification")
+
+REMINDER_DAYS = 2
+
+
+def check_deadlines(user_id: str):
+    """Create reminders for this person's tasks that are due soon or overdue.
+
+    Called when they open their notifications. Each task is reminded once per
+    stage (due soon, then overdue); the stage is remembered on the task, so a
+    deleted reminder does not come back. Never raises.
+    """
+
+    try:
+        today = date.today()
+        soon_limit = (today + timedelta(days=REMINDER_DAYS)).isoformat()
+
+        for document in db.collection("tasks").where("assignee_id", "==", user_id).stream():
+            task = document.to_dict() or {}
+            due = task.get("due_date")
+
+            if task.get("status") == "done" or not due:
+                continue
+
+            if due < today.isoformat():
+                stage, title = "overdue", "Task overdue"
+            elif due <= soon_limit:
+                stage, title = "soon", "Task due soon"
+            else:
+                continue
+
+            marker = f"{stage}:{due}"
+
+            if task.get("deadline_notice") == marker:
+                continue
+
+            notify(
+                user_id, "deadline", title,
+                f"{task.get('title', 'A task')} is due {due}", "/tasks"
+            )
+            document.reference.update({"deadline_notice": marker})
+    except Exception:
+        logger.exception("Could not check deadlines")

@@ -377,15 +377,39 @@ def update_defect(defect_id: str, update_data: dict, current_user: dict):
             f"moved defect to {changes['status'].replace('_', ' ')}",
             defect["title"], defect_id
         )
-        # Tell the reporter and the assignee, except the person who made the change.
         current_assignee = changes.get("assignee_id") or defect.get("assignee_id")
+        new_status = changes["status"]
 
-        for person in {defect.get("reporter_id"), current_assignee} - {None, current_user["uid"]}:
-            notify(
-                person, "defect_status", "Defect status changed",
-                f"{defect['title']} is now {changes['status'].replace('_', ' ')}",
-                "/defects"
-            )
+        if new_status == "resolved":
+            # Ask QA to retest: the reporter, and the QA engineer of the linked test case.
+            testers = {defect.get("reporter_id")}
+
+            if defect.get("test_case_id"):
+                case = db.collection(TEST_CASES_COLLECTION).document(defect["test_case_id"]).get()
+
+                if case.exists:
+                    testers.add((case.to_dict() or {}).get("assignee_id"))
+
+            for person in testers - {None, current_user["uid"]}:
+                notify(
+                    person, "defect_status", "Defect ready for retest",
+                    f"{defect['title']} was marked resolved. Please retest it, "
+                    "then close it or reopen it if it still fails.",
+                    "/defects"
+                )
+        else:
+            reopened = defect["status"] == "resolved" and new_status in ("open", "in_progress")
+
+            # Tell the reporter and the assignee, except the person who made the change.
+            for person in {defect.get("reporter_id"), current_assignee} - {None, current_user["uid"]}:
+                notify(
+                    person, "defect_status",
+                    "Defect reopened" if reopened else "Defect status changed",
+                    f"{defect['title']} failed the retest and is open again"
+                    if reopened else
+                    f"{defect['title']} is now {new_status.replace('_', ' ')}",
+                    "/defects"
+                )
 
     if changes.get("assignee_id") and changes["assignee_id"] != defect.get("assignee_id"):
         record_activity(
