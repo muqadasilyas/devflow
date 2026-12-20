@@ -1,4 +1,5 @@
 .env*
+!.env.example
 .next
 dist
 next-env.d.ts
