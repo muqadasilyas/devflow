@@ -1,0 +1,338 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* Light glass: cool frosted daylight, deeper cyan and pink so text keeps contrast. */
+  :root {
+    color-scheme: light;
+    --canvas: 238 242 250;
+    --surface: 255 255 255;
+    --glass: 255 255 255;
+    --glass-alpha: 0.6;
+    --glass-edge: 15 23 42;
+    --glow-cyan: 6 182 212;
+    --glow-pink: 225 29 116;
+    --wash-strength: 0.22;
+    --panel-shadow: 0 30px 60px -34px rgba(30, 41, 82, 0.35);
+
+    --signal-50: rgb(6 182 212 / 0.1);
+    --signal-100: rgb(6 182 212 / 0.16);
+    --signal-200: rgb(6 182 212 / 0.32);
+    --signal-300: 14 165 196;
+    --signal-400: 8 145 178;
+    --signal-500: 6 182 212;
+    --signal-600: 14 116 144;
+    --signal-700: 21 94 117;
+    --signal-800: 22 78 99;
+    --signal-900: 8 51 68;
+
+    --pink-50: rgb(225 29 116 / 0.08);
+    --pink-100: rgb(225 29 116 / 0.14);
+    --pink-200: rgb(225 29 116 / 0.28);
+    --pink-300: 236 72 153;
+    --pink-400: 219 39 119;
+    --pink-500: 225 29 116;
+    --pink-600: 190 24 93;
+    --pink-700: 157 23 77;
+
+    --ink-600: 39 44 85;
+    --ink-700: 27 31 64;
+    --ink-800: 18 21 48;
+    --ink-900: 10 12 28;
+    --ink-950: 5 6 15;
+
+    --slate-50: rgb(15 23 42 / 0.035);
+    --slate-100: rgb(15 23 42 / 0.06);
+    --slate-200: rgb(15 23 42 / 0.1);
+    --slate-300: rgb(15 23 42 / 0.2);
+    --slate-400: 100 105 138;
+    --slate-500: 86 91 122;
+    --slate-600: 66 70 95;
+    --slate-700: 47 50 71;
+    --slate-800: 30 32 51;
+    --slate-900: 18 20 42;
+    --slate-950: 5 6 15;
+
+    --emerald-50: rgb(5 150 105 / 0.1);
+    --emerald-100: rgb(5 150 105 / 0.16);
+    --emerald-200: rgb(5 150 105 / 0.3);
+    --emerald-400: 16 185 129;
+    --emerald-500: 5 150 105;
+    --emerald-600: 4 120 87;
+    --emerald-700: 6 95 70;
+
+    --red-50: rgb(220 38 38 / 0.08);
+    --red-100: rgb(220 38 38 / 0.14);
+    --red-200: rgb(220 38 38 / 0.28);
+    --red-400: 239 68 68;
+    --red-500: 220 38 38;
+    --red-600: 185 28 28;
+    --red-700: 153 27 27;
+
+    --amber-50: rgb(217 119 6 / 0.1);
+    --amber-100: rgb(217 119 6 / 0.16);
+    --amber-200: rgb(217 119 6 / 0.3);
+    --amber-500: 217 119 6;
+    --amber-600: 180 83 9;
+    --amber-700: 146 64 14;
+  }
+
+  /* Dark glass: deep midnight with soft cyan and pink light. */
+  .dark {
+    color-scheme: dark;
+    --canvas: 5 6 15;
+    --surface: 10 12 28;
+    --glass: 255 255 255;
+    --glass-alpha: 0.045;
+    --glass-edge: 255 255 255;
+    --glow-cyan: 34 211 238;
+    --glow-pink: 255 61 154;
+    --wash-strength: 0.16;
+    --panel-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.8);
+
+    --signal-50: rgb(34 211 238 / 0.1);
+    --signal-100: rgb(34 211 238 / 0.16);
+    --signal-200: rgb(34 211 238 / 0.3);
+    --signal-300: 124 238 255;
+    --signal-400: 77 228 251;
+    --signal-500: 34 211 238;
+    --signal-600: 77 228 251;
+    --signal-700: 140 241 255;
+    --signal-800: 184 247 255;
+    --signal-900: 223 251 255;
+
+    --pink-50: rgb(255 61 154 / 0.12);
+    --pink-100: rgb(255 61 154 / 0.18);
+    --pink-200: rgb(255 61 154 / 0.32);
+    --pink-300: 255 140 198;
+    --pink-400: 255 92 171;
+    --pink-500: 255 61 154;
+    --pink-600: 255 92 171;
+    --pink-700: 255 140 198;
+
+    --slate-50: rgb(255 255 255 / 0.035);
+    --slate-100: rgb(255 255 255 / 0.07);
+    --slate-200: rgb(255 255 255 / 0.1);
+    --slate-300: rgb(255 255 255 / 0.2);
+    --slate-400: 138 144 180;
+    --slate-500: 162 167 199;
+    --slate-600: 192 196 222;
+    --slate-700: 214 217 236;
+    --slate-800: 230 232 245;
+    --slate-900: 244 245 252;
+    --slate-950: 255 255 255;
+
+    --emerald-50: rgb(52 230 160 / 0.1);
+    --emerald-100: rgb(52 230 160 / 0.16);
+    --emerald-200: rgb(52 230 160 / 0.3);
+    --emerald-400: 76 236 172;
+    --emerald-500: 47 220 152;
+    --emerald-600: 92 240 182;
+    --emerald-700: 142 246 204;
+
+    --red-50: rgb(255 90 95 / 0.12);
+    --red-100: rgb(255 90 95 / 0.18);
+    --red-200: rgb(255 90 95 / 0.32);
+    --red-400: 255 122 126;
+    --red-500: 255 90 95;
+    --red-600: 255 132 135;
+    --red-700: 255 168 170;
+
+    --amber-50: rgb(255 196 61 / 0.1);
+    --amber-100: rgb(255 196 61 / 0.16);
+    --amber-200: rgb(255 196 61 / 0.3);
+    --amber-500: 255 196 61;
+    --amber-600: 255 211 110;
+    --amber-700: 255 226 158;
+  }
+
+  html {
+    background: rgb(var(--canvas));
+  }
+  body {
+    font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    color: rgb(var(--slate-900));
+    background-color: rgb(var(--canvas));
+    min-height: 100vh;
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: "Geist", ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: -0.035em;
+  }
+  ::selection {
+    background: rgb(var(--glow-pink));
+    color: #ffffff;
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: rgb(var(--slate-400));
+  }
+  select option {
+    background: rgb(var(--surface));
+    color: rgb(var(--slate-900));
+  }
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgb(var(--glass-edge) / 0.14);
+  border-radius: 999px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--glow-cyan) / 0.5);
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/*
+  Frosted glass: every "white card" in the app becomes a see-through panel.
+  Declared after the utilities so it wins over Tailwind's .bg-white.
+*/
+.bg-white,
+.bg-white\/90 {
+  background-color: rgb(var(--glass) / var(--glass-alpha));
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+
+.glass {
+  background: linear-gradient(160deg, rgb(var(--glass) / calc(var(--glass-alpha) * 2)), rgb(var(--glass) / calc(var(--glass-alpha) * 0.6)));
+  border: 1px solid rgb(var(--glass-edge) / 0.1);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), var(--panel-shadow);
+}
+
+/*
+  Ambient light: a soft cyan wash top-left and a hot-pink wash bottom-right,
+  fixed behind everything so the glass panels have something to refract.
+*/
+.bg-page-gradient,
+.bg-aurora {
+  background-color: rgb(var(--canvas));
+  background-image:
+    radial-gradient(60rem 40rem at 8% -10%, rgb(var(--glow-cyan) / var(--wash-strength)), transparent 60%),
+    radial-gradient(50rem 38rem at 100% 110%, rgb(var(--glow-pink) / var(--wash-strength)), transparent 60%),
+    radial-gradient(30rem 24rem at 70% 20%, rgb(var(--glow-pink) / 0.05), transparent 70%);
+  background-attachment: fixed;
+}
+
+.bg-ink-grid {
+  background-color: rgb(var(--canvas));
+}
+
+.bg-sidebar-gradient {
+  background: linear-gradient(180deg, rgb(var(--glass) / calc(var(--glass-alpha) * 1.6)), rgb(var(--glass) / calc(var(--glass-alpha) * 0.5)));
+  border: 1px solid rgb(var(--glass-edge) / 0.09);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  backdrop-filter: blur(24px) saturate(150%);
+}
+
+.bg-brand-gradient {
+  background: rgb(var(--glow-cyan));
+}
+
+.bg-hero-gradient {
+  position: relative;
+  background: linear-gradient(135deg, rgb(var(--glow-cyan) / 0.1), rgb(var(--glass) / calc(var(--glass-alpha) * 0.8)) 45%, rgb(var(--glow-pink) / 0.1));
+  border: 1px solid rgb(var(--glass-edge) / 0.1);
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+}
+
+.bg-brand-gradient-soft {
+  background: rgb(var(--glow-cyan) / 0.1);
+}
+
+.text-brand-gradient {
+  color: rgb(var(--slate-900));
+}
+
+/* Signature: words lit by the two lights — cyan fading into pink. */
+.highlight,
+.text-glow {
+  background-image: linear-gradient(90deg, rgb(var(--glow-cyan)), rgb(var(--glow-pink)));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.bg-stat-gradient-blue,
+.bg-stat-gradient-green,
+.bg-stat-gradient-amber,
+.bg-stat-gradient-red,
+.bg-stat-gradient-slate {
+  background-color: rgb(var(--glass) / var(--glass-alpha));
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+.glow-cyan {
+  box-shadow: 0 0 0 1px rgb(var(--glow-cyan) / 0.45), 0 0 24px -4px rgb(var(--glow-cyan) / 0.45);
+}
+
+.glow-pink {
+  box-shadow: 0 0 0 1px rgb(var(--glow-pink) / 0.45), 0 0 24px -4px rgb(var(--glow-pink) / 0.5);
+}
+
+.card-hover {
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+}
+.card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 40px -18px rgb(var(--glow-cyan) / 0.45);
+  border-color: rgb(var(--glow-cyan) / 0.45);
+}
+
+/* Staggered entrance for page sections */
+.stagger > * {
+  animation: fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.stagger > *:nth-child(1) { animation-delay: 0ms; }
+.stagger > *:nth-child(2) { animation-delay: 60ms; }
+.stagger > *:nth-child(3) { animation-delay: 120ms; }
+.stagger > *:nth-child(4) { animation-delay: 180ms; }
+.stagger > *:nth-child(5) { animation-delay: 240ms; }
+.stagger > *:nth-child(6) { animation-delay: 300ms; }
+.stagger > *:nth-child(n + 7) { animation-delay: 360ms; }
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.log-line {
+  animation: fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Slow drift for the auth page's light sources. */
+@keyframes drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(4%, -3%, 0) scale(1.08); }
+}
+.animate-drift {
+  animation: drift 14s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stagger > *,
+  .log-line,
+  .animate-fade-up,
+  .animate-float,
+  .animate-pulse-dot,
+  .animate-drift {
+    animation: none !important;
+  }
+  .card-hover:hover {
+    transform: none;
+  }
+}

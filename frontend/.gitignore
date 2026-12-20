@@ -1,0 +1,9 @@
+.env*
+.next
+dist
+next-env.d.ts
+node_modules
+# Bolt.new internal files
+frontend/.bolt/
+# TypeScript build cache
+frontend/tsconfig.tsbuildinfo
