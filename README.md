@@ -1,4 +1,4 @@
-# 🚀 DevFlow
+#  DevFlow
 
 **DevFlow** is a web platform designed to help software teams manage **projects, tasks, test cases, test runs, and defects** in one centralized workspace.
 
