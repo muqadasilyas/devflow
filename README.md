@@ -46,7 +46,7 @@ The platform includes automatic defect assignment based on workload, rewards for
 - [Known Limitations](#known-limitations)
 - [Contributing](#contributing)
 - [Troubleshooting](#troubleshooting)
-- [License](#license)
+
 
 ---
 
