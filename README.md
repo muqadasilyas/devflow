@@ -4,7 +4,7 @@
 
 It provides three user roles — **Project Manager, Developer, and QA Engineer** — with features such as automatic defect assignment based on workload, rewards for fixing defects, notifications, activity feeds, team and invitation management, and analytics reports.
 
-[![CI](https://img.shields.io/badge/CI-GitHub%20Actions-blue?logo=githubactions)](https://claude.ai/actions/workflows/ci.yml)
+[![CI](https://img.shields.io/badge/CI-GitHub%20Actions-blue?logo=githubactions)](https://github.com/your-username/devflow/actions/workflows/ci.yml)
 
 ---
 
@@ -22,7 +22,7 @@ It provides three user roles — **Project Manager, Developer, and QA Engineer**
 - [📚 Documentation](#-documentation)
 - [⚠️ Known Limitations](#️-known-limitations)
 - [🤝 Contributing](#-contributing)
-- [🛠️ Troubleshooting](#️-troubleshooting)
+- [🛠️ Troubleshooting](#-troubleshooting)
 - [📄 License](#-license)
 
 ---
@@ -46,7 +46,7 @@ It provides three user roles — **Project Manager, Developer, and QA Engineer**
 
 DevFlow follows a modular backend architecture with a Next.js frontend, FastAPI backend, and Firebase services.
 
-\`\`\`text
+```text
 Browser (Next.js 16 shell + React 19 SPA, Tailwind CSS)
    |
    | Firebase Auth SDK → Firebase Authentication (ID token)
@@ -57,13 +57,13 @@ FastAPI Backend (routers → services)
    | Firebase Admin SDK
    v
 Cloud Firestore
-\`\`\`
+```
 
 ### 🧩 Backend Structure
 
 The backend follows a **Modular Monolith Architecture**. Each feature is organized into its own package inside:
 
-\`backend/app/modules/<feature>/\`
+`backend/app/modules/<feature>/`
 
 Each module contains:
 
@@ -131,50 +131,72 @@ Before running DevFlow, make sure you have:
 
 ### 1️⃣ Clone the Repository
 
-\`\`\`bash
+```bash
 git clone <your-repository-url>
 cd devflow
-\`\`\`
+```
 
 ### 2️⃣ Backend Setup
 
 Navigate to the backend directory:
 
-\`\`\`bash
+```bash
 cd backend
+```
+
+Create a virtual environment:
+
+```bash
 python -m venv .venv
+```
+
+Activate the virtual environment:
+
+**Linux / macOS:**
+
+```bash
 source .venv/bin/activate
-# Windows:
-.venv\\Scripts\\activate
-\`\`\`
+```
+
+**Windows:**
+
+```bash
+.venv\Scripts\activate
+```
 
 Install dependencies:
 
-\`\`\`bash
+```bash
 pip install -r requirements.txt
-\`\`\`
+```
 
-🔑 **Firebase Service Account Configuration**
+### 🔑 Firebase Service Account Configuration
 
 Save your downloaded service-account key as:
 
-\`backend/serviceAccountKey.json\`
+`backend/serviceAccountKey.json`
 
 ⚠️ This file is git-ignored. Never commit it or share it publicly.
 
-🌐 **Configure Allowed Origins (Optional)**
+### 🌐 Configure Allowed Origins (Optional)
 
-\`\`\`bash
+**Linux / macOS:**
+
+```bash
 export CORS_ORIGINS="http://localhost:3000"
-# Windows PowerShell:
+```
+
+**Windows PowerShell:**
+
+```powershell
 $env:CORS_ORIGINS="http://localhost:3000"
-\`\`\`
+```
 
-▶️ **Start the Backend API**
+### ▶️ Start the Backend API
 
-\`\`\`bash
+```bash
 uvicorn app.main:app --reload --port 8000
-\`\`\`
+```
 
 Access the interactive API documentation:
 
@@ -182,34 +204,39 @@ Access the interactive API documentation:
 
 Verify the backend is running:
 
-\`GET /\` should return:
+`GET /` should return:
 
-\`\`\`json
+```json
 {
   "message": "DevFlow API is running"
 }
-\`\`\`
+```
 
 ### 3️⃣ Frontend Setup
 
 Open a new terminal and navigate to the frontend directory:
 
-\`\`\`bash
+```bash
 cd frontend
+```
+
+Create your environment configuration file:
+
+```bash
 cp .env.example .env.local
-\`\`\`
+```
 
 Fill in your Firebase web application configuration, then install dependencies:
 
-\`\`\`bash
+```bash
 npm ci
-\`\`\`
+```
 
-▶️ **Start the Frontend**
+### ▶️ Start the Frontend
 
-\`\`\`bash
+```bash
 npm run dev
-\`\`\`
+```
 
 🌐 Open the application at:
 
@@ -220,6 +247,8 @@ Create an account, select your role, and sign in to start using DevFlow!
 ---
 
 ## 🔧 Configuration
+
+Configure the following environment variables:
 
 | Variable | Where | Purpose | Default |
 |---|---|---|---|
@@ -243,61 +272,73 @@ DevFlow includes automated tests and code-quality tools to help maintain reliabi
 
 ### 🐍 Backend Checks
 
-Run these commands from the `backend/` directory with the virtual environment activated:
+Run these commands from the `backend/` directory with the virtual environment activated.
 
-Install development tools:
+**Install development tools:**
 
-\`\`\`bash
+```bash
 pip install ruff bandit radon pip-audit pytest-cov
-\`\`\`
+```
 
-Run automated tests:
+**Run automated tests:**
 
-\`\`\`bash
+```bash
 pytest
-\`\`\`
+```
 
 📌 The test suite contains **101 tests** and does not require a Firebase service-account key.
 
-Generate a coverage report:
+**Generate a coverage report:**
 
-\`\`\`bash
+```bash
 pytest --cov=app --cov-branch --cov-report=term-missing
-\`\`\`
+```
 
-Run linting:
+**Run linting:**
 
-\`\`\`bash
+```bash
 ruff check app --select E9,F
-\`\`\`
+```
 
-Run security analysis:
+**Run security analysis:**
 
-\`\`\`bash
+```bash
 bandit -r app -ll
-\`\`\`
+```
 
-Check dependency vulnerabilities:
+**Check dependency vulnerabilities:**
 
-\`\`\`bash
+```bash
 pip-audit -r requirements.txt
-\`\`\`
+```
 
-Analyze code complexity:
+**Analyze code complexity:**
 
-\`\`\`bash
+```bash
 radon cc app -a -nc
-\`\`\`
+```
 
 ### ⚛️ Frontend Checks
 
-Run these commands from the `frontend/` directory:
+Run these commands from the `frontend/` directory.
 
-\`\`\`bash
+**Type checking:**
+
+```bash
 npm run typecheck
+```
+
+**Check dependency vulnerabilities:**
+
+```bash
 npm audit --omit=dev
+```
+
+**Create a production build:**
+
+```bash
 npm run build
-\`\`\`
+```
 
 🛡️ The backend tests use an in-memory Firestore fake (`backend/tests/fake_firestore.py`), so they never interact with real database data.
 
@@ -370,16 +411,36 @@ The following limitations are currently identified:
 
 Contributions are welcome! Follow these steps to contribute:
 
+### Contribution Workflow
+
 1. 🌱 Create a branch from `develop`:
-   \`feature/<module>-<short-topic>\` or \`fix/<module>-<short-topic>\`.
+
+   ```bash
+   git checkout develop
+   git pull origin develop
+   git checkout -b feature/<module>-<short-topic>
+   ```
+
+   For bug fixes, use:
+
+   ```bash
+   git checkout -b fix/<module>-<short-topic>
+   ```
+
 2. 💻 Make small commits using conventional commit messages:
-   - \`feat:\` – New feature
-   - \`fix:\` – Bug fix
-   - \`refactor:\` – Code improvement
-   - \`docs:\` – Documentation update
-   - \`test:\` – Add or update tests
+
+   | Prefix | Purpose |
+   |---|---|
+   | `feat:` | New feature |
+   | `fix:` | Bug fix |
+   | `refactor:` | Code improvement |
+   | `docs:` | Documentation update |
+   | `test:` | Add or update tests |
+
 3. 🧪 Run the checks described in [Testing and Quality Checks](#-testing-and-quality-checks).
+
 4. 🔍 Open a pull request, link the relevant issue, and wait for CI and one review from another member.
+
 5. ✅ Squash-merge once approved.
 
 ⚠️ **Security Reminder:** Never commit `serviceAccountKey.json`, `.env` files, or other sensitive credentials.
