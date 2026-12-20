@@ -77,16 +77,21 @@ Each module contains:
 
 ## 📂 Repository Layout
 
-\`\`\`text
+```text
 .
-├── .github/workflows/ci.yml      # 🔄 CI pipeline
+├── .github/
+│   └── workflows/
+│       └── ci.yml              # 🔄 CI pipeline
+│
 ├── backend/
 │   ├── app/
-│   │   ├── main.py               # FastAPI app, CORS, router registration
-│   │   ├── core/firebase.py      # Firebase Admin and Firestore client
-│   │   ├── middleware/auth.py    # Authentication and token verification
-│   │   ├── shared/               # Permissions, exceptions, timestamps
-│   │   └── modules/              # Application feature modules
+│   │   ├── main.py             # FastAPI app, CORS, router registration
+│   │   ├── core/
+│   │   │   └── firebase.py     # Firebase Admin and Firestore client
+│   │   ├── middleware/
+│   │   │   └── auth.py         # Authentication and token verification
+│   │   ├── shared/             # Permissions, exceptions, timestamps
+│   │   └── modules/            # Application feature modules
 │   │       ├── users/
 │   │       ├── projects/
 │   │       ├── tasks/
@@ -98,15 +103,16 @@ Each module contains:
 │   │       ├── notifications/
 │   │       ├── activities/
 │   │       └── reports/
-│   ├── tests/                    # 🧪 Pytest suite with in-memory Firestore fake
-│   ├── docs/                     # 📚 API and Firestore documentation
+│   │
+│   ├── tests/                  # 🧪 Pytest suite with in-memory Firestore fake
+│   ├── docs/                   # 📚 API and Firestore documentation
 │   └── requirements.txt
 │
 └── frontend/
-    ├── app/                      # Next.js entry (catch-all route hosting the SPA)
-    ├── src/                      # Views, components, store, API clients
+    ├── app/                    # Next.js entry (catch-all route hosting the SPA)
+    ├── src/                    # Views, components, store, API clients
     └── package.json
-\`\`\`
+```
 
 ---
 
