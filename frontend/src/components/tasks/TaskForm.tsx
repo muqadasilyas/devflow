@@ -46,7 +46,7 @@ export function TaskForm({
       });
     }
   }, [open, initial, defaultProjectId, currentUserId, projects]);
-
+  const [formError, setFormError] = useState("");
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
 
@@ -58,10 +58,11 @@ export function TaskForm({
       width="max-w-xl"
       footer={
         <>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
+         {formError && <p role="alert" className="mr-auto self-center text-xs text-red-600">{formError}</p>}
+<Button variant="outline" onClick={() => { setFormError(""); onClose(); }}>Cancel</Button>
           <Button
             onClick={() => {
-              if (!form.title.trim() || !form.projectId) return;
+          if (!form.title.trim() || !form.description.trim() || !form.projectId) return setFormError("Enter a title, description and project.");
               onSave({
                 title: form.title.trim(),
                 description: form.description,
@@ -82,10 +83,10 @@ export function TaskForm({
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Task title" className="sm:col-span-2">
-          <Input value={form.title} onChange={(e) => set("title", e.target.value)} placeholder="e.g. Implement login screen" />
+          <Input value={form.title} maxLength={100} onChange={(e) => set("title", e.target.value)} placeholder="e.g. Implement login screen" />
         </Field>
         <Field label="Description" className="sm:col-span-2">
-          <Textarea rows={3} value={form.description} onChange={(e) => set("description", e.target.value)} placeholder="Details, acceptance criteria..." />
+          <Textarea rows={3} value={form.description} maxLength={460} onChange={(e) => set("description", e.target.value)} placeholder="Details, acceptance criteria..." />
         </Field>
         <Field label="Project">
                     <Select
@@ -114,7 +115,7 @@ export function TaskForm({
           <Input type="date" value={form.dueDate} onChange={(e) => set("dueDate", e.target.value)} />
         </Field>
         <Field label="Labels" hint="Comma separated, e.g. frontend, auth">
-          <Input value={form.labels} onChange={(e) => set("labels", e.target.value)} placeholder="frontend, auth" />
+          <Input value={form.labels} maxLength={100} onChange={(e) => set("labels", e.target.value)} placeholder="frontend, auth" />
         </Field>
       </div>
     </Modal>

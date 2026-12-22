@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
+    sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
 } from "firebase/auth";
@@ -28,6 +29,7 @@ export interface AuthState {
   signIn: (email: string, password: string) => Promise<string | null>;
   signUp: (email: string, password: string, fullName: string, role: AppRole) => Promise<string | null>;
   signOut: () => Promise<void>;
+  resetPassword: (email: string) => Promise<string | null>;
   refreshProfile: () => Promise<void>;
 }
 
@@ -136,6 +138,15 @@ async function signUp(email: string, password: string, fullName: string, role: A
 }
 
 // Reload the signed-in person's profile after they change it.
+async function resetPassword(email: string): Promise<string | null> {
+  try {
+    await sendPasswordResetEmail(auth, email);
+    return null;
+  } catch (error) {
+    if (error instanceof FirebaseError && error.code === "auth/user-not-found") return null;
+    return message(error);
+  }
+}
 async function refreshProfile() {
   setState(await fetchProfile());
 }
@@ -155,6 +166,7 @@ export function useAuth(): AuthState {
     signIn,
     signUp,
     signOut,
+        resetPassword,
     refreshProfile,
   };
 }

@@ -91,7 +91,7 @@ export function ExecuteTestModal({
         <div className="flex items-center gap-2 text-[11px] text-slate-400">
           Current status: <Badge tone={testStatusTone[testCase.status]}>{labelize(testCase.status)}</Badge>
         </div>
-        <Input type="hidden" />
+        
       </div>
     </Modal>
   );

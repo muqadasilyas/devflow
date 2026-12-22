@@ -28,4 +28,4 @@ export const PRIORITIES = ["low", "medium", "high", "critical"] as const;
 export const SEVERITIES = ["critical", "high", "medium", "low"] as const;
 export const DEFECT_STATUSES = ["open", "in-progress", "resolved", "closed"] as const;
 export const TEST_TYPES = ["functional", "integration", "regression", "ui", "performance", "security"] as const;
-export const ROLES = ["admin", "project-manager", "developer", "qa-engineer", "viewer"] as const;
+export const ROLES = ["project-manager", "developer", "QA-engineer"] as const;

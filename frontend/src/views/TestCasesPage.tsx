@@ -39,7 +39,7 @@ function TestCaseForm({
     projectId: initial?.projectId ?? projects[0]?.id ?? "",
     status: (initial?.status ?? "not-run") as TestStatus,
   }));
-
+const [formError, setFormError] = useState("");
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
 
@@ -51,10 +51,11 @@ function TestCaseForm({
       width="max-w-2xl"
       footer={
         <>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
+        {formError && <p role="alert" className="mr-auto self-center text-xs text-red-600">{formError}</p>}
+<Button variant="outline" onClick={() => { setFormError(""); onClose(); }}>Cancel</Button>
           <Button
             onClick={() => {
-              if (!form.title.trim()) return;
+          if (!form.title.trim() || !form.description.trim() || !form.steps.trim() || !form.expectedResult.trim()) return setFormError("Enter a title, description, steps and expected result.");
               onSave({
                 title: form.title.trim(),
                 description: form.description,
@@ -78,22 +79,22 @@ function TestCaseForm({
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Test title" className="sm:col-span-2">
-          <Input value={form.title} onChange={(e) => set("title", e.target.value)} placeholder="e.g. Guest checkout with credit card" />
+          <Input value={form.title} maxLength={100} onChange={(e) => set("title", e.target.value)} placeholder="e.g. Guest checkout with credit card" />
         </Field>
-        <Field label="Description" className="sm:col-span-2">
-          <Textarea rows={2} value={form.description} onChange={(e) => set("description", e.target.value)} />
+        <Field label="Description"  className="sm:col-span-2">
+          <Textarea rows={2} value={form.description} maxLength={300} onChange={(e) => set("description", e.target.value)} />
         </Field>
         <Field label="Preconditions" className="sm:col-span-2">
-          <Input value={form.preconditions} onChange={(e) => set("preconditions", e.target.value)} placeholder="What must be true before running this test" />
+          <Input value={form.preconditions} maxLength={500} onChange={(e) => set("preconditions", e.target.value)} placeholder="What must be true before running this test" />
         </Field>
         <Field label="Test steps" className="sm:col-span-2" hint="One step per line">
-          <Textarea rows={4} value={form.steps} onChange={(e) => set("steps", e.target.value)} placeholder={"Add product to cart\nProceed to checkout"} />
+          <Textarea rows={4} value={form.steps} maxLength={2000} onChange={(e) => set("steps", e.target.value)} placeholder={"Add product to cart\nProceed to checkout"} />
         </Field>
         <Field label="Expected result" className="sm:col-span-2">
-          <Textarea rows={2} value={form.expectedResult} onChange={(e) => set("expectedResult", e.target.value)} />
+          <Textarea rows={2} value={form.expectedResult} maxLength={500} onChange={(e) => set("expectedResult", e.target.value)} />
         </Field>
         <Field label="Actual result" className="sm:col-span-2">
-          <Textarea rows={2} value={form.actualResult} onChange={(e) => set("actualResult", e.target.value)} />
+          <Textarea rows={2} value={form.actualResult} maxLength={1000} onChange={(e) => set("actualResult", e.target.value)} />
         </Field>
         <Field label="Project">
                     <Select

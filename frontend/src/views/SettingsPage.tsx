@@ -1,14 +1,15 @@
 import { useState } from "react";
-import { Save, RotateCcw, Building2, User, Palette, BellRing } from "lucide-react";
+import { Save, Building2, User, BellRing } from "lucide-react";
 import { useData } from "@/store/DataContext";
-import { PageHeader, ConfirmDialog } from "@/components/ui/primitives";
+import { PageHeader } from "@/components/ui/primitives";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Textarea, Select } from "@/components/ui/Input";
 import type { NotificationSettings } from "@/types";
 import { useAuth } from "@/hooks/useAuth";
 import { profileApi, toNotificationSettings } from "@/lib/profileApi";
-
+import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "firebase/auth";
+import { auth as firebaseAuth } from "@/lib/firebase";
 const TIMEZONES = [
   "UTC−08:00 — Los Angeles",
   "UTC−05:00 — New York",
@@ -52,13 +53,52 @@ function Toggle({
     </label>
   );
 }
+function PasswordCard() {
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [status, setStatus] = useState("");
 
+  const change = async () => {
+    const user = firebaseAuth.currentUser;
+    if (!user?.email) return;
+    if (next.length < 8 || !/[a-z]/i.test(next) || !/\d/.test(next)) {
+      return setStatus("New password needs 8+ characters, with a letter and a number.");
+    }
+    try {
+      await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, current));
+      await updatePassword(user, next);
+      setCurrent("");
+      setNext("");
+      setStatus("Password changed.");
+    } catch {
+      setStatus("Could not change it. Check your current password.");
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader className="flex-row items-center justify-between">
+        <CardTitle>Change password</CardTitle>
+        <Button size="sm" onClick={change}>Update</Button>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <Field label="Current password">
+          <Input type="password" maxLength={128} value={current} onChange={(e) => setCurrent(e.target.value)} />
+        </Field>
+        <Field label="New password">
+          <Input type="password" maxLength={64} value={next} onChange={(e) => setNext(e.target.value)} />
+        </Field>
+        {status && <p role="status" className="text-xs text-slate-700">{status}</p>}
+      </CardContent>
+    </Card>
+  );
+}
 export default function SettingsPage() {
-  const { settings, updateSettings, resetDemoData, reloadWorkspace } = useData();
+  const { settings, updateSettings, reloadWorkspace } = useData();  
   const auth = useAuth();
+    const isManager = auth.role === "project_manager";
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
-  const [resetOpen, setResetOpen] = useState(false);
 
   const [workspace, setWorkspace] = useState(settings.workspace);
   // Name, title and notification choices belong to the signed-in account and are saved on the server.
@@ -67,7 +107,6 @@ export default function SettingsPage() {
     title: auth.profile?.title ?? "",
     email: auth.profile?.email ?? "",
   });
-  const [appearance, setAppearance] = useState(settings.appearance);
   const [notificationPrefs, setNotificationPrefs] = useState<NotificationSettings>(
     toNotificationSettings(auth.profile?.notificationPreferences),
   );
@@ -94,10 +133,7 @@ export default function SettingsPage() {
     }
   };
   const saveProfile = () => saveToServer(() => profileApi.save(profile.name, profile.title));
-  const saveAppearance = () => {
-    updateSettings({ appearance });
-    flashSaved();
-  };
+ 
   const saveNotifications = () => saveToServer(() => profileApi.saveNotifications(notificationPrefs));
 
   const notificationRows: { key: keyof NotificationSettings; label: string; description: string }[] = [
@@ -106,14 +142,14 @@ export default function SettingsPage() {
     { key: "deadlines", label: "Deadline reminders", description: "Warnings when tasks and milestones are due soon" },
     { key: "testResults", label: "Test results", description: "Outcomes of executed test cases and runs" },
     { key: "defectUpdates", label: "Defect updates", description: "New defects and status changes on reported ones" },
-    { key: "emailDigest", label: "Daily email digest", description: "One summary email each morning instead of instant alerts" },
+    
   ];
 
   return (
     <div className="space-y-5">
       <PageHeader
         title="Settings"
-        description="Workspace, profile, appearance and notification preferences"
+        description={isManager ? "Workspace, profile and notification preferences" : "Profile and notification preferences"}
         actions={
           error ? (
             <span className="text-xs font-medium text-red-600">{error}</span>
@@ -122,6 +158,7 @@ export default function SettingsPage() {
           ) : undefined }      />
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                {isManager && (
         <Card>
           <CardHeader className="flex-row items-center justify-between">
             <div>
@@ -133,24 +170,19 @@ export default function SettingsPage() {
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label="Workspace name">
-                <Input value={workspace.name} onChange={(e) => setWorkspace({ ...workspace, name: e.target.value })} />
+                <Input value={workspace.name} maxLength={50} onChange={(e) => setWorkspace({ ...workspace, name: e.target.value })} />
               </Field>
               <Field label="Domain">
-                <Input value={workspace.domain} onChange={(e) => setWorkspace({ ...workspace, domain: e.target.value })} />
+                <Input value={workspace.domain} maxLength={100} onChange={(e) => setWorkspace({ ...workspace, domain: e.target.value })} />
               </Field>
             </div>
             <Field label="Description">
-              <Textarea rows={2} value={workspace.description} onChange={(e) => setWorkspace({ ...workspace, description: e.target.value })} />
+              <Textarea rows={2} value={workspace.description} maxLength={200} onChange={(e) => setWorkspace({ ...workspace, description: e.target.value })} />
             </Field>
-            <Field label="Timezone">
-              <Select value={workspace.timezone} onChange={(e) => setWorkspace({ ...workspace, timezone: e.target.value })}>
-                {TIMEZONES.map((tz) => <option key={tz} value={tz}>{tz}</option>)}
-                {!TIMEZONES.includes(workspace.timezone) && <option value={workspace.timezone}>{workspace.timezone}</option>}
-              </Select>
-            </Field>
+            
           </CardContent>
         </Card>
-
+                )}
         <Card>
           <CardHeader className="flex-row items-center justify-between">
             <div>
@@ -162,10 +194,10 @@ export default function SettingsPage() {
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label="Full name">
-                <Input value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} />
+                <Input value={profile.name} maxLength={50} onChange={(e) => setProfile({ ...profile, name: e.target.value })} />
               </Field>
               <Field label="Job title">
-                <Input value={profile.title} onChange={(e) => setProfile({ ...profile, title: e.target.value })} />
+                <Input value={profile.title} maxLength={50} onChange={(e) => setProfile({ ...profile, title: e.target.value })} />
               </Field>
             </div>
             <Field label="Email" hint="Your sign-in email. It cannot be changed here.">
@@ -174,44 +206,8 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="flex-row items-center justify-between">
-            <div>
-              <CardTitle className="flex items-center gap-2"><Palette className="h-4 w-4 text-slate-400" /> Appearance</CardTitle>
-              <CardDescription>Tune the interface density and accent</CardDescription>
-            </div>
-            <Button size="sm" onClick={saveAppearance}><Save className="h-3.5 w-3.5" /> Save</Button>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Field label="Density">
-              <Select
-                value={appearance.density}
-                onChange={(e) => setAppearance({ ...appearance, density: e.target.value as "comfortable" | "compact" })}
-              >
-                <option value="comfortable">Comfortable</option>
-                <option value="compact">Compact</option>
-              </Select>
-            </Field>
-            <Toggle
-              checked={appearance.sidebarCollapsed}
-              onChange={(v) => setAppearance({ ...appearance, sidebarCollapsed: v })}
-              label="Start with collapsed sidebar"
-              description="The navigation rail starts compact and expands on demand"
-            />
-            <Field label="Accent color" hint="Used for highlights and charts">
-              <div className="flex items-center gap-3">
-                <input
-                  type="color"
-                  value={appearance.accentColor}
-                  onChange={(e) => setAppearance({ ...appearance, accentColor: e.target.value })}
-                  className="h-9 w-14 cursor-pointer rounded-md border border-slate-200 bg-white p-1"
-                />
-                <span className="font-mono text-xs text-slate-500">{appearance.accentColor}</span>
-              </div>
-            </Field>
-          </CardContent>
-        </Card>
-
+        
+                <PasswordCard />
         <Card>
           <CardHeader className="flex-row items-center justify-between">
             <div>
@@ -234,31 +230,7 @@ export default function SettingsPage() {
         </Card>
       </div>
 
-      <Card className="border-red-100">
-        <CardHeader>
-          <CardTitle>Danger zone</CardTitle>
-          <CardDescription>Restore the workspace to its original demo state</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-red-50/60 p-4">
-            <div>
-              <p className="text-xs font-medium text-slate-900">Reset demo data</p>
-              <p className="text-[11px] text-slate-500">All projects, tasks, test cases, runs, defects and settings return to the seeded examples.</p>
-            </div>
-            <Button variant="outline" onClick={() => setResetOpen(true)}>
-              <RotateCcw className="h-3.5 w-3.5" /> Reset data
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
 
-      <ConfirmDialog
-        open={resetOpen}
-        onClose={() => setResetOpen(false)}
-        onConfirm={resetDemoData}
-        title="Reset demo data"
-        message="Everything you created or changed will be replaced with the original seeded data. This action cannot be undone."
-      />
     </div>
   );
 }

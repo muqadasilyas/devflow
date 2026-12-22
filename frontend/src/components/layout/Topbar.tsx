@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Bell, Check, ChevronDown, Search, LogOut, CircleUser as UserCircle, Settings as SettingsIcon, Building2, Trash2, CheckCheck, RotateCcw } from "lucide-react";
+import { Bell, Check, ChevronDown, Search, LogOut, CircleUser as UserCircle, Settings as SettingsIcon, Building2, Trash2, CheckCheck } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useData } from "@/store/DataContext";
 import { Avatar } from "@/components/ui/Avatar";
@@ -8,7 +8,7 @@ import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { cn, relativeDays } from "@/lib/utils";
 
 export function Topbar({ onNavigate }: { onNavigate?: () => void }) {
-  const { notifications, users, projects, tasks, defects, testCases, currentUserId, settings, markNotificationRead, markAllNotificationsRead, deleteNotification, resetDemoData } = useData();
+  const { notifications, users, projects, tasks, defects, testCases, currentUserId, settings, markNotificationRead, markAllNotificationsRead, deleteNotification} = useData();
   const { profile, signOut } = useAuth();
   const [openPanel, setOpenPanel] = useState<"none" | "bell" | "user" | "workspace">("none");
   const [query, setQuery] = useState("");
@@ -71,6 +71,7 @@ export function Topbar({ onNavigate }: { onNavigate?: () => void }) {
               <p className="text-xs font-semibold text-slate-900">{settings.workspace.name}</p>
               <p className="mt-0.5 text-[11px] text-slate-500">{settings.workspace.domain}</p>
               <p className="mt-2 text-[11px] leading-relaxed text-slate-500">{settings.workspace.description}</p>
+              {profile?.role === "project_manager" && (
               <Link
                 to="/settings"
                 onClick={() => setOpenPanel("none")}
@@ -78,6 +79,7 @@ export function Topbar({ onNavigate }: { onNavigate?: () => void }) {
               >
                 <SettingsIcon className="h-3 w-3" /> Workspace settings
               </Link>
+                            )}
             </div>
           </>
         )}
@@ -179,12 +181,7 @@ export function Topbar({ onNavigate }: { onNavigate?: () => void }) {
                 >
                   <LogOut className="h-3.5 w-3.5 text-slate-400" /> Sign out
                 </button>
-                <button
-                  onClick={() => { if (confirm("Reset all demo data back to the original sample content?")) resetDemoData(); }}
-                  className="flex w-full items-center gap-2 px-3 py-2 text-xs text-slate-700 hover:bg-slate-50"
-                >
-                  <RotateCcw className="h-3.5 w-3.5 text-slate-400" /> Reset demo data
-                </button>
+                
               </div>
             </div>
           </>

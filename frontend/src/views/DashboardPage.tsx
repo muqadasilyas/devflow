@@ -175,7 +175,7 @@ export default function DashboardPage() {
           <div className="max-w-2xl">
             <p className="inline-flex items-center gap-2 rounded-full border border-signal-200 bg-signal-50 px-3 py-1 font-mono text-xs font-medium text-signal-700">
               <span className="h-1.5 w-1.5 animate-pulse-dot rounded-full bg-signal-500" aria-hidden />
-              {copy.eyebrow.toLowerCase()}
+              {copy.eyebrow}
             </p>
             <h1 className="mt-4 text-balance text-4xl font-extrabold leading-[0.98] tracking-tighter text-slate-900 sm:text-6xl">
               {"Hey "}

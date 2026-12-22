@@ -3,7 +3,7 @@ import { Zap, ShieldCheck, Code2, FolderKanban, Loader2, ArrowRight, Check, X, M
 import { useAuth } from "@/hooks/useAuth";
 import type { AppRole } from "@/hooks/useAuth";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
-
+import { checkEmail, checkName, checkPassword } from "@/lib/validation";
 const ROLE_OPTIONS: { value: AppRole; label: string; description: string; icon: React.ReactNode }[] = [
   { value: "qa_engineer", label: "QA Engineer", description: "Cases, runs, defects", icon: <ShieldCheck className="h-4 w-4" /> },
   { value: "developer", label: "Developer", description: "Tasks, fixes, builds", icon: <Code2 className="h-4 w-4" /> },
@@ -93,9 +93,9 @@ function RunPreview() {
 }
 
 export default function AuthPage() {
-  const { signIn, signUp } = useAuth();
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
-  const [email, setEmail] = useState("");
+  const { signIn, signUp, resetPassword } = useAuth();
+  const [notice, setNotice] = useState("");
+  const [mode, setMode] = useState<"signin" | "signup" | "reset">("signin");  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [role, setRole] = useState<AppRole>("qa_engineer");
@@ -105,15 +105,28 @@ export default function AuthPage() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    const invalid =
+      checkEmail(email, mode === "signup") ||
+      (mode === "signup" ? checkName(fullName) || checkPassword(password) : "");
+    if (invalid) return setError(invalid);
     setBusy(true);
+        setNotice("");
+    if (mode === "reset") {
+      const resetError = await resetPassword(email.trim());
+      setBusy(false);
+      if (resetError) setError(resetError);
+      else setNotice("If that email has an account, a reset link has been sent. Check spam too.");
+      return;
+    }
     const err = mode === "signin" ? await signIn(email.trim(), password) : await signUp(email.trim(), password, fullName.trim(), role);
     setBusy(false);
     if (err) setError(err);
   };
 
-  const switchMode = (m: "signin" | "signup") => {
+  const switchMode = (m: "signin" | "signup" | "reset") => {
     setMode(m);
     setError(null);
+    setNotice("");
   };
 
   return (
@@ -126,7 +139,7 @@ export default function AuthPage() {
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-signal-500 text-ink-950 shadow-[0_0_30px_-4px_rgba(34,211,238,0.8)]">
               <Zap className="h-5 w-5" strokeWidth={2.5} />
             </span>
-            <span className="text-xl font-bold tracking-tight">devflow</span>
+            <span className="text-xl font-bold tracking-tight">Devflow</span>
           </div>
           <div className="flex items-center gap-3">
             <span className="hidden rounded-full border border-slate-200 bg-slate-50 px-3 py-1 font-mono text-xs text-slate-500 backdrop-blur sm:inline">
@@ -184,26 +197,35 @@ export default function AuthPage() {
               {mode === "signup" && (
                 <label className="flex flex-col gap-2">
                   <span className="text-xs font-semibold text-slate-700">Full name</span>
-                  <input value={fullName} onChange={(e) => setFullName(e.target.value)} required placeholder="Alex Kim" autoComplete="name" className={inputClass} />
+                  <input maxLength={20} value={fullName} onChange={(e) => setFullName(e.target.value)} required placeholder="Alex Kim" autoComplete="name" className={inputClass} />
                 </label>
               )}
               <label className="flex flex-col gap-2">
                 <span className="text-xs font-semibold text-slate-700">Work email</span>
-                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="you@company.com" autoComplete="email" className={inputClass} />
+                <input maxLength={50} type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="you@company.com" autoComplete="email" className={inputClass} />
               </label>
+              {mode !== "reset" && (
               <label className="flex flex-col gap-2">
                 <span className="text-xs font-semibold text-slate-700">Password</span>
                 <input
+                maxLength={64}
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
                   minLength={6}
-                  placeholder="At least 6 characters"
+                  placeholder="Your password"
                   autoComplete={mode === "signin" ? "current-password" : "new-password"}
                   className={inputClass}
                 />
               </label>
+                            )}
+              {mode === "signin" && (
+                <button type="button" onClick={() => switchMode("reset")} className="self-end text-xs font-semibold text-pink-400 hover:underline">
+                  Forgot password?
+                </button>
+              )}
+              {notice && <p role="status" className="text-xs text-slate-700">{notice}</p>}
 
               {mode === "signup" && (
                 <fieldset className="flex flex-col gap-2">
@@ -245,13 +267,13 @@ export default function AuthPage() {
                 className="group mt-2 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-signal-500 text-sm font-bold text-ink-950 shadow-[0_0_40px_-8px_rgba(34,211,238,0.85)] transition-all hover:shadow-[0_0_50px_-6px_rgba(255,61,154,0.8)] hover:brightness-110 disabled:opacity-60"
               >
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                {mode === "signin" ? "Sign in" : "Create account"}
+                            {mode === "reset" ? "Send reset link" : mode === "signin" ? "Sign in" : "Create account"}
                 {!busy && <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />}
               </button>
             </form>
 
             <p className="mt-7 text-center text-sm text-slate-500">
-              {mode === "signin" ? "New to devflow? " : "Already have an account? "}
+              {mode === "signin" ? "New to Devflow? " : "Already have an account? "}
               <button
                 type="button"
                 onClick={() => switchMode(mode === "signin" ? "signup" : "signin")}
@@ -263,7 +285,7 @@ export default function AuthPage() {
           </main>
         </div>
 
-        <p className="text-center font-mono text-xs text-slate-400 lg:text-left">built for qa engineers · developers · project managers</p>
+        <p className="text-center font-mono text-xs text-slate-400 lg:text-left">built for QA engineers · developers · project managers</p>
       </div>
     </div>
   );

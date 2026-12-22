@@ -260,7 +260,7 @@ export default function ReportsPage() {
                 <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
                   <div
                     className={`h-full rounded-full ${w.assigned > maxWorkload * 0.66 ? "bg-red-500" : w.assigned > maxWorkload * 0.33 ? "bg-amber-500" : "bg-blue-500"}`}
-                    style={{ width: `${Math.max((w.assigned / maxWorkload) * 100, 3)}%` }}
+                    style={{ width: `${(w.assigned / maxWorkload) * 100}%` }}
                   />
                 </div>
               </div>

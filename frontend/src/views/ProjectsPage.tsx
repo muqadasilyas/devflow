@@ -38,7 +38,7 @@ function ProjectForm({
     budget: initial?.budget ?? 0,
     memberIds: initial?.memberIds ?? [],
   }));
-
+  const [formError, setFormError] = useState("");
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
 
@@ -51,10 +51,12 @@ function ProjectForm({
       width="max-w-xl"
       footer={
         <>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
+        {formError && <p role="alert" className="mr-auto self-center text-xs text-red-600">{formError}</p>}
+<Button variant="outline" onClick={() => { setFormError(""); onClose(); }}>Cancel</Button>
           <Button
             onClick={() => {
-              if (!form.name.trim() || !form.deadline) return;
+        if (!form.name.trim() || !form.description.trim() || !form.deadline) return alert("Enter a project name, description and deadline.");
+        if (form.startDate && form.deadline < form.startDate) return setFormError("Deadline cannot be before the start date.");
               onSave({
                 name: form.name.trim(),
                 key: (form.key || form.name.slice(0, 3)).toUpperCase(),
@@ -77,16 +79,18 @@ function ProjectForm({
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Project name" className="sm:col-span-2">
-          <Input value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="e.g. Checkout Revamp" />
+          <Input value={form.name} maxLength={70} onChange={(e) => set("name", e.target.value)} placeholder="e.g. Checkout Revamp" />
         </Field>
         <Field label="Key" hint="Short identifier used across the app">
           <Input value={form.key} onChange={(e) => set("key", e.target.value.toUpperCase())} maxLength={5} placeholder="CHK" />
         </Field>
+        {initial && (
         <Field label="Owner">
           <Select value={form.ownerId} onChange={(e) => set("ownerId", e.target.value)}>
             {managers.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
           </Select>
         </Field>
+        )}
         <Field label="Start date">
           <Input type="date" value={form.startDate} onChange={(e) => set("startDate", e.target.value)} />
         </Field>
@@ -117,7 +121,7 @@ function ProjectForm({
           </select>
         </Field>
         <Field label="Description" className="sm:col-span-2">
-          <Textarea rows={3} value={form.description} onChange={(e) => set("description", e.target.value)} placeholder="What is this project about?" />
+          <Textarea rows={3} value={form.description} maxLength={320} onChange={(e) => set("description", e.target.value)} placeholder="What is this project about?" />
         </Field>
       </div>
     </Modal>

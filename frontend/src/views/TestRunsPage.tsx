@@ -27,7 +27,7 @@ function TestRunForm({
   const [executionDate, setExecutionDate] = useState(initial?.executionDate ?? new Date().toISOString().slice(0, 10));
   const [notes, setNotes] = useState(initial?.notes ?? "");
   const [selected, setSelected] = useState<string[]>(initial?.testCaseIds ?? []);
-
+const [formError, setFormError] = useState("");
   const available = testCases.filter((tc) => tc.projectId === projectId);
 
   const toggle = (id: string) =>
@@ -41,10 +41,11 @@ function TestRunForm({
       width="max-w-xl"
       footer={
         <>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
+       {formError && <p role="alert" className="mr-auto self-center text-xs text-red-600">{formError}</p>}
+<Button variant="outline" onClick={() => { setFormError(""); onClose(); }}>Cancel</Button>
           <Button
             onClick={() => {
-              if (!name.trim() || !projectId || selected.length === 0) return;
+        if (!name.trim() || !projectId || selected.length === 0)  return setFormError("Enter a run name, choose a project and select a test case.");
               onSave({
                 name: name.trim(),
                 projectId,
@@ -63,7 +64,7 @@ function TestRunForm({
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Run name" className="sm:col-span-2">
-          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Checkout regression — Sprint 25" />
+          <Input value={name} maxLength={100} onChange={(e) => setName(e.target.value)} placeholder="e.g. Checkout regression — Sprint 25" />
         </Field>
         <Field label="Project">
           <Select
@@ -81,7 +82,7 @@ function TestRunForm({
           <Input type="date" value={executionDate} onChange={(e) => setExecutionDate(e.target.value)} />
         </Field>
         <Field label="Notes" className="sm:col-span-2">
-          <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Context for this run..." />
+          <Textarea rows={2} value={notes} maxLength={500} onChange={(e) => setNotes(e.target.value)} placeholder="Context for this run..." />
         </Field>
         <Field label="Test cases" hint={`${selected.length} selected`} className="sm:col-span-2">
           <div className="max-h-48 space-y-1 overflow-y-auto rounded-md border border-slate-200 p-2">

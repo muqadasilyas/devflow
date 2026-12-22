@@ -83,7 +83,7 @@ function MemberForm({
             </Select>
           </Field>
           <Field label="Job title">
-            <Input value={form.title} onChange={(e) => set("title", e.target.value)} placeholder="e.g. Frontend Engineer" />
+            <Input value={form.title} maxLength={50} onChange={(e) => set("title", e.target.value)} placeholder="e.g. Frontend Engineer" />
           </Field>
           <Field label="Projects you manage" className="sm:col-span-2" hint="Ctrl/Cmd-click to select multiple">
             <select
@@ -99,7 +99,7 @@ function MemberForm({
       ) : (
         <div className="grid grid-cols-1 gap-4">
           <Field label="Email" hint="They accept the invitation when they sign in with this email">
-            <Input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="alex@example.com" />
+            <Input type="email" value={form.email} maxLength={254} onChange={(e) => set("email", e.target.value)} placeholder="alex@example.com" />
           </Field>
           <Field label="Add to project">
             <Select value={form.projectId} onChange={(e) => set("projectId", e.target.value)}>

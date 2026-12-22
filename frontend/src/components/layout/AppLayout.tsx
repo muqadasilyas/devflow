@@ -41,7 +41,7 @@ function Breadcrumbs({ pathname }: { pathname: string }) {
   return (
     <nav aria-label="Breadcrumb" className="flex items-center gap-1 font-mono text-[11px] text-slate-400">
       <Link to="/" className="hover:text-signal-400">
-        ~/devflow
+        ~/Devflow
       </Link>
       {isProjectDetail && (
         <>

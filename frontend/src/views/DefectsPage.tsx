@@ -41,7 +41,7 @@ function DefectForm({
     testCaseId: initial?.testCaseId ?? "",
     stepsToReproduce: initial?.stepsToReproduce ?? "",
   }));
-
+const [formError, setFormError] = useState("");
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
 
@@ -55,10 +55,11 @@ function DefectForm({
       width="max-w-xl"
       footer={
         <>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          {formError && <p role="alert" className="mr-auto self-center text-xs text-red-600">{formError}</p>}
+<Button variant="outline" onClick={() => { setFormError(""); onClose(); }}>Cancel</Button>
           <Button
             onClick={() => {
-              if (!form.title.trim() || !form.projectId) return;
+        if (!form.title.trim() || !form.projectId) return setFormError("Enter a title and choose a project.");
               onSave({
                 title: form.title.trim(),
                 description: form.description,
@@ -81,13 +82,13 @@ function DefectForm({
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Defect title" className="sm:col-span-2">
-          <Input value={form.title} onChange={(e) => set("title", e.target.value)} placeholder="e.g. Daily transfer limit not enforced" />
+          <Input value={form.title} maxLength={120} onChange={(e) => set("title", e.target.value)} placeholder="e.g. Daily transfer limit not enforced" />
         </Field>
         <Field label="Description" className="sm:col-span-2">
-          <Textarea rows={3} value={form.description} onChange={(e) => set("description", e.target.value)} placeholder="What goes wrong and when..." />
+          <Textarea rows={3} value={form.description} maxLength={1000} onChange={(e) => set("description", e.target.value)} placeholder="What goes wrong and when..." />
         </Field>
         <Field label="Steps to reproduce" className="sm:col-span-2" hint="One step per line">
-          <Textarea rows={3} value={form.stepsToReproduce} onChange={(e) => set("stepsToReproduce", e.target.value)} placeholder={"1. Open transfers\n2. Enter 6,000\n3. Confirm"} />
+          <Textarea rows={3} value={form.stepsToReproduce} maxLength={2000} onChange={(e) => set("stepsToReproduce", e.target.value)} placeholder={"1. Open transfers\n2. Enter 6,000\n3. Confirm"} />
         </Field>
         <Field label="Project">
                     <Select

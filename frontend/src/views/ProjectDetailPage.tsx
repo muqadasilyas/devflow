@@ -279,7 +279,7 @@ export default function ProjectDetailPage() {
       >
         <div className="space-y-4">
           <Field label="Milestone title">
-            <Input value={milestoneTitle} onChange={(e) => setMilestoneTitle(e.target.value)} placeholder="e.g. Beta release" />
+            <Input value={milestoneTitle} maxLength={100} onChange={(e) => setMilestoneTitle(e.target.value)} placeholder="e.g. Beta release" />
           </Field>
           <Field label="Target date">
             <Input type="date" value={milestoneDate} onChange={(e) => setMilestoneDate(e.target.value)} />

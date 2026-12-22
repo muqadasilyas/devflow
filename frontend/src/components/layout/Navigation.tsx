@@ -35,7 +35,7 @@ export const navGroups: NavGroup[] = [
     id: "verify",
     label: "Verify",
     items: [
-      { to: "/qa", label: "QA Overview", icon: ShieldCheck, end: true },
+      { to: "/QA", label: "QA Overview", icon: ShieldCheck, end: true },
       { to: "/test-cases", label: "Test Cases", icon: FlaskConical },
       { to: "/test-runs", label: "Test Runs", icon: PlayCircle },
       { to: "/defects", label: "Defects", icon: Bug },
@@ -63,13 +63,13 @@ export function activeGroupFor(pathname: string): NavGroup {
 
 export function Logo() {
   return (
-    <Link to="/" className="flex items-center gap-2.5" aria-label="devflow home">
+    <Link to="/" className="flex items-center gap-2.5" aria-label="Devflow home">
       <span className="relative flex h-9 w-9 items-center justify-center rounded-full border border-signal-200 bg-signal-50 text-signal-400 shadow-[0_0_28px_-6px_rgba(34,211,238,0.9)]">
         <Zap className="h-4 w-4" strokeWidth={2.5} />
         <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-pink-500 shadow-[0_0_10px_rgba(255,61,154,0.9)]" aria-hidden />
       </span>
       <span className="text-lg font-semibold tracking-tight text-slate-900">
-        dev<span className="text-glow">flow</span>
+        Dev<span className="text-glow">flow</span>
       </span>
     </Link>
   );
