@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { loadAll, persistAll, resetAll, type AppData, type AppSettings } from "@/data/storage";
+import { loadAll, persistAll, type AppData, type AppSettings } from "@/data/storage";
 import { daysAhead } from "@/data/mockData";
 import { ProjectsStatus, useRemoteProjects } from "@/store/remoteProjects";
 import { tasksApi } from "@/lib/tasksApi";
@@ -62,7 +62,6 @@ interface DataContextValue {
   deleteNotification: (id: string) => void;
   // settings
   updateSettings: (patch: Partial<AppSettings>) => void;
-  resetDemoData: () => void;
 }
 
 const DataContext = createContext<DataContextValue | null>(null);
@@ -229,10 +228,6 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
       updateSettings: (patch) => setData((d) => ({ ...d, settings: { ...d.settings, ...patch } })),
 
-      resetDemoData: () => {
-        resetAll();
-        window.location.reload();
-      },
     };
   }, [data]);
 

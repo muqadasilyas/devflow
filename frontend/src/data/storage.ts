@@ -101,7 +101,4 @@ export function persistAll(data: AppData): void {
   save("settings", data.settings);
 }
 
-export function resetAll(): void {
-  Object.values(KEYS).forEach((k) => localStorage.removeItem(PREFIX + k));
-  localStorage.removeItem(PREFIX + "settings");
-}
+
