@@ -1,4 +1,4 @@
-const ALLOWED_DOMAINS = ["gmail.com", "devflow.io"];
+const ALLOWED_DOMAINS = ["gmail.com"];
 
 // Each check returns an error message, or "" if the value is fine.
 export function checkEmail(email: string, restrictDomain = false): string {
@@ -7,7 +7,7 @@ export function checkEmail(email: string, restrictDomain = false): string {
     return "Enter a valid email, like name@gmail.com.";
   }
   if (restrictDomain && !ALLOWED_DOMAINS.includes(value.split("@")[1])) {
-    return "Use a @gmail.com or @devflow.io email.";
+    return "Only @gmail.com emails are allowed.";
   }
   return "";
 }
