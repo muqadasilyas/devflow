@@ -55,7 +55,7 @@ function ProjectForm({
 <Button variant="outline" onClick={() => { setFormError(""); onClose(); }}>Cancel</Button>
           <Button
             onClick={() => {
-        if (!form.name.trim() || !form.description.trim() || !form.deadline) return alert("Enter a project name, description and deadline.");
+        if (!form.name.trim() || !form.description.trim() || !form.deadline) return setFormError("Enter a project name, description and deadline.");
         if (form.startDate && form.deadline < form.startDate) return setFormError("Deadline cannot be before the start date.");
               onSave({
                 name: form.name.trim(),

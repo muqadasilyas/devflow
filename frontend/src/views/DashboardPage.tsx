@@ -584,7 +584,7 @@ export default function DashboardPage() {
       )}
 
       <p className="pb-2 text-center text-[11px] text-slate-400">
-        {settings.workspace.name} · data stored locally in your browser
+        {settings.workspace.name}
       </p>
     </div>
   );
