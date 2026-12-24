@@ -56,7 +56,7 @@ async def devflow_exception_handler(
         status_code=exc.status_code,
         content={
             "success": False,
-            "message": exc.message,
+            "detail": exc.message,
             "error_code": exc.error_code
         }
     )

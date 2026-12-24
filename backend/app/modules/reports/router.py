@@ -1,9 +1,8 @@
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 
 from app.middleware.auth import get_current_user
 from app.modules.reports.service import (
-    AnalyticsError,
     get_project_analytics
 )
 
@@ -19,17 +18,10 @@ def get_reports(
     project_id: str,
     current_user: dict = Depends(get_current_user)
 ):
-    try:
-        report = get_project_analytics(project_id, current_user)
+    report = get_project_analytics(project_id, current_user)
 
-        return {
-            "success": True,
-            "message": "Project analytics retrieved successfully",
-            "data": report
-        }
-
-    except AnalyticsError as error:
-        raise HTTPException(
-            status_code=error.status_code,
-            detail=error.message
-        )
+    return {
+        "success": True,
+        "message": "Project analytics retrieved successfully",
+        "data": report
+    }

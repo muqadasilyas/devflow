@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from firebase_admin import auth
@@ -17,7 +19,7 @@ def get_firebase_user(
     try:
         return auth.verify_id_token(credentials.credentials)
     except Exception as error:
-        print("Firebase token verification error:", str(error))
+        logging.getLogger(__name__).warning("Token verification failed: %s", error)
 
         raise HTTPException(
             status_code=401,

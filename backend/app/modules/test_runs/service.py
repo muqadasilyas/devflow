@@ -1,3 +1,4 @@
+from app.shared.exceptions import DevFlowException
 from datetime import date
 from app.modules.activities.service import record_activity
 from app.core.firebase import db
@@ -11,13 +12,10 @@ TEST_CASES_COLLECTION = "test_cases"
 PROJECTS_COLLECTION = "projects"
 
 
-class TestRunError(Exception):
+class TestRunError(DevFlowException):
+    """Expected error raised by this module."""
     __test__ = False  # not a pytest class
 
-    def __init__(self, message: str, status_code: int):
-        self.message = message
-        self.status_code = status_code
-        super().__init__(message)
 
 
 def _get_project(project_id: str, current_user: dict, must_execute: bool = False):

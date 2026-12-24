@@ -1,3 +1,4 @@
+from app.shared.exceptions import DevFlowException
 from app.core.firebase import db
 from app.shared.firestore_utils import add_timestamps
 
@@ -12,11 +13,8 @@ PUBLIC_FIELDS = (
 )
 
 
-class TeamError(Exception):
-    def __init__(self, message: str, status_code: int):
-        self.message = message
-        self.status_code = status_code
-        super().__init__(message)
+class TeamError(DevFlowException):
+    """Expected error raised by this module."""
 
 
 def _projects_of(user_id: str):

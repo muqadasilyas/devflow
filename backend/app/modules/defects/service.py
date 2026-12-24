@@ -1,3 +1,4 @@
+from app.shared.exceptions import DevFlowException
 from datetime import date
 from app.modules.activities.service import record_activity
 from app.core.firebase import db
@@ -25,11 +26,8 @@ SPEED_BONUS = 2                  # fixed within SPEED_HOURS of being assigned
 SPEED_HOURS = 48
 
 
-class DefectError(Exception):
-    def __init__(self, message: str, status_code: int):
-        self.message = message
-        self.status_code = status_code
-        super().__init__(message)
+class DefectError(DevFlowException):
+    """Expected error raised by this module."""
 
 
 # ------------------------------------------------------------------ helpers

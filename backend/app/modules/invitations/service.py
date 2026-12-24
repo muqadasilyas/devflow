@@ -1,3 +1,4 @@
+from app.shared.exceptions import DevFlowException
 
 from datetime import datetime, timedelta, timezone
 
@@ -8,11 +9,8 @@ COLLECTION = "invitations"
 PROJECTS = "projects"
 
 
-class InvitationError(Exception):
-    def __init__(self, message: str, status_code: int):
-        self.message = message
-        self.status_code = status_code
-        super().__init__(message)
+class InvitationError(DevFlowException):
+    """Expected error raised by this module."""
 
 
 def create_invitation(email: str, role: str, project_id: str, invited_by: str):
