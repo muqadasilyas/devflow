@@ -92,66 +92,95 @@ def get_team_members(current_user: dict, search: str = None, role: str = None):
     return sorted(members, key=lambda m: (m["full_name"] or "").lower())
 
 
-def update_team_member(manager_id: str, user_id: str, update_data: dict):
-    """Update a member's title, role or project assignments."""
-
-    my_projects = _projects_of(manager_id)
-    owned = {p["id"]: p for p in my_projects if p["manager_id"] == manager_id}
-    shared = [p for p in my_projects if user_id in p.get("member_ids", [])]
-
+def _check_can_edit(shared: list, owned: dict, update_data: dict):
+    """Raise TeamError unless the manager may edit this member."""
     if not shared:
         raise TeamError("Member not found in your projects", 404)
 
-    user_ref = db.collection(USERS_COLLECTION).document(user_id)
-    user = user_ref.get().to_dict()
+    manages_member = any(p["id"] in owned for p in shared)
 
-    if not any(p["id"] in owned for p in shared) and "project_ids" not in update_data:
+    if not manages_member and "project_ids" not in update_data:
         raise TeamError("You can only edit members of projects you manage", 403)
 
-    profile_changes = {}
+
+def _check_role_change(manager_id: str, user_id: str):
+    """Raise TeamError if this person's role must not change."""
+    if user_id == manager_id:
+        raise TeamError("You cannot change your own role", 400)
+
+    managed = db.collection(PROJECTS_COLLECTION).where(
+        "manager_id", "==", user_id
+    ).stream()
+
+    if any(True for _ in managed):
+        raise TeamError("This user manages a project, so their role cannot change", 400)
+
+
+def _profile_changes(manager_id: str, user_id: str, user: dict, update_data: dict):
+    """Return the title and role fields that need saving."""
+    changes = {}
 
     if update_data.get("title") is not None:
-        profile_changes["title"] = update_data["title"]
+        changes["title"] = update_data["title"]
 
-    if update_data.get("role") is not None and update_data["role"] != user.get("role"):
-        if user_id == manager_id:
-            raise TeamError("You cannot change your own role", 400)
+    role = update_data.get("role")
 
-        managed_by_user = db.collection(PROJECTS_COLLECTION).where(
-            "manager_id", "==", user_id
-        ).stream()
+    if role is not None and role != user.get("role"):
+        _check_role_change(manager_id, user_id)
+        changes["role"] = role
 
-        if any(True for _ in managed_by_user):
-            raise TeamError("This user manages a project, so their role cannot change", 400)
+    return changes
 
-        profile_changes["role"] = update_data["role"]
+
+def _set_membership(project_id: str, project: dict, user_id: str, wanted: bool):
+    """Add or remove one person. A project's manager is never removed."""
+    members = project.get("member_ids", [])
+
+    if wanted and user_id not in members:
+        new_members = members + [user_id]
+    elif not wanted and user_id in members and user_id != project["manager_id"]:
+        new_members = [m for m in members if m != user_id]
+    else:
+        return
+
+    db.collection(PROJECTS_COLLECTION).document(project_id).update(
+        add_timestamps({"member_ids": new_members}, is_new=False)
+    )
+
+
+def _check_assignable(wanted: list, owned: dict):
+    """Raise TeamError if any project is not managed by the current user."""
+    if wanted is not None and any(pid not in owned for pid in wanted):
+        raise TeamError("You can only assign people to projects you manage", 403)
+
+
+def update_team_member(manager_id: str, user_id: str, update_data: dict):
+    """Update a member's title, role or project assignments.
+
+    Preconditions: the member shares a project with the manager, and every id
+    in update_data["project_ids"] belongs to a project the manager owns.
+    Postconditions: returns the member's updated view.
+    Invariant: a project's manager stays in its member list.
+    """
+    my_projects = _projects_of(manager_id)
+    owned = {p["id"]: p for p in my_projects if p["manager_id"] == manager_id}
+    shared = [p for p in my_projects if user_id in p.get("member_ids", [])]
+    _check_can_edit(shared, owned, update_data)
+
+    user_ref = db.collection(USERS_COLLECTION).document(user_id)
+    user = user_ref.get().to_dict()
+    changes = _profile_changes(manager_id, user_id, user, update_data)
 
     wanted = update_data.get("project_ids")
+    _check_assignable(wanted, owned)
 
     if wanted is not None:
-        not_owned = [pid for pid in wanted if pid not in owned]
-
-        if not_owned:
-            raise TeamError("You can only assign people to projects you manage", 403)
-
         for project_id, project in owned.items():
-            members = project.get("member_ids", [])
-            ref = db.collection(PROJECTS_COLLECTION).document(project_id)
+            _set_membership(project_id, project, user_id, project_id in wanted)
 
-            if project_id in wanted and user_id not in members:
-                ref.update(add_timestamps({"member_ids": members + [user_id]}, is_new=False))
-            elif (
-                project_id not in wanted
-                and user_id in members
-                and user_id != project["manager_id"]
-            ):
-                ref.update(add_timestamps(
-                    {"member_ids": [m for m in members if m != user_id]}, is_new=False
-                ))
-
-    if profile_changes:
-        user_ref.update(add_timestamps(profile_changes, is_new=False))
-        user.update(profile_changes)
+    if changes:
+        user_ref.update(add_timestamps(changes, is_new=False))
+        user.update(changes)
 
     projects_now = [
         p["id"] for p in _projects_of(manager_id) if user_id in p.get("member_ids", [])
@@ -159,7 +188,6 @@ def update_team_member(manager_id: str, user_id: str, update_data: dict):
     counts = _active_task_counts(projects_now)
 
     return _member_view(user_id, user, projects_now, counts.get(user_id, 0))
-
 
 def remove_team_member(manager_id: str, user_id: str):
     """Remove a person from every project the current user manages."""
