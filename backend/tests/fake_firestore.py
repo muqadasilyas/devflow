@@ -14,6 +14,8 @@ Not a full Firestore emulator.
 import copy
 import itertools
 
+from google.api_core.exceptions import AlreadyExists
+
 from google.cloud.firestore_v1.transforms import ArrayRemove, ArrayUnion
 
 
@@ -40,6 +42,11 @@ class FakeDocument:
             self._store[self._name].get(self.id)
         )
 
+    def create(self, data):
+        if self.id in self._store[self._name]:
+            raise AlreadyExists("Document already exists")
+        self.set(data)
+
     def set(self, data):
         self._store[self._name][self.id] = copy.deepcopy(data)
 
@@ -47,6 +54,11 @@ class FakeDocument:
         document = self._store[self._name][self.id]
 
         for field, value in copy.deepcopy(data).items():
+            if "." in field:
+                parent, key = field.split(".", 1)
+                document.setdefault(parent, {})[key] = value
+                continue
+
             current = document.get(field) or []
 
             if isinstance(value, ArrayUnion):

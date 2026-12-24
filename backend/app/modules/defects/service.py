@@ -1,5 +1,6 @@
 from app.shared.exceptions import DevFlowException
 from datetime import date
+from google.api_core.exceptions import AlreadyExists
 from app.modules.activities.service import record_activity
 from app.core.firebase import db
 from app.shared.firestore_utils import add_timestamps, get_current_timestamp
@@ -174,14 +175,20 @@ def get_workload(project_id: str, current_user: dict):
 
 # ------------------------------------------------------------------ rewards
 
-def _award(user_id: str, project_id: str, defect_id: str, points: int, reason: str):
-    db.collection(REWARDS_COLLECTION).document().set(add_timestamps({
+def _award(user_id: str, project_id: str, defect_id: str, points: int, reason: str, reward_id: str = None):
+    """Save a reward. With a reward_id, the same reward is never saved twice."""
+    record = add_timestamps({
         "user_id": user_id,
         "project_id": project_id,
         "defect_id": defect_id,
         "points": points,
         "reason": reason,
-    }))
+    })
+    try:
+        # create() is atomic: it fails if the document already exists.
+        db.collection(REWARDS_COLLECTION).document(reward_id).create(record)
+    except AlreadyExists:
+        return
     notify(user_id, "reward", f"You earned {points} points", reason, "/defects")
 
 def _assign(defect_id: str, project_id: str, user_id: str, workload: dict, auto: bool):
@@ -221,7 +228,8 @@ def _pay_fix_reward(defect: dict, now):
 
     _award(
         defect["assignee_id"], defect["project_id"], defect["id"],
-        points, ", ".join(reasons)
+        points, ", ".join(reasons),
+        reward_id=f"fix_{defect['id']}"
     )
 
 

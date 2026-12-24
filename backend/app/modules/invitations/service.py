@@ -2,6 +2,7 @@ from app.shared.exceptions import DevFlowException
 
 from datetime import datetime, timedelta, timezone
 
+from firebase_admin import firestore
 from app.core.firebase import db
 
 
@@ -135,7 +136,7 @@ def accept_invitation(invitation_id: str, user_id: str, user_email: str):
     member_ids = project_data.get("member_ids", [])
 
     if user_id not in member_ids:
-        project_ref.update({"member_ids": member_ids + [user_id]})
+        project_ref.update({"member_ids": firestore.ArrayUnion([user_id])})
 
     invitation_ref.update({"status": "accepted"})
 

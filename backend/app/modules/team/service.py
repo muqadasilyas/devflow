@@ -1,4 +1,5 @@
 from app.shared.exceptions import DevFlowException
+from firebase_admin import firestore
 from app.core.firebase import db
 from app.shared.firestore_utils import add_timestamps
 
@@ -135,14 +136,14 @@ def _set_membership(project_id: str, project: dict, user_id: str, wanted: bool):
     members = project.get("member_ids", [])
 
     if wanted and user_id not in members:
-        new_members = members + [user_id]
+        change = firestore.ArrayUnion([user_id])
     elif not wanted and user_id in members and user_id != project["manager_id"]:
-        new_members = [m for m in members if m != user_id]
+        change = firestore.ArrayRemove([user_id])
     else:
         return
 
     db.collection(PROJECTS_COLLECTION).document(project_id).update(
-        add_timestamps({"member_ids": new_members}, is_new=False)
+        add_timestamps({"member_ids": change}, is_new=False)
     )
 
 
@@ -203,7 +204,7 @@ def remove_team_member(manager_id: str, user_id: str):
 
         if user_id in members:
             db.collection(PROJECTS_COLLECTION).document(project["id"]).update(
-                add_timestamps({"member_ids": [m for m in members if m != user_id]}, is_new=False)
+                add_timestamps({"member_ids": firestore.ArrayRemove([user_id])}, is_new=False)
             )
             removed_from.append(project["id"])
 
