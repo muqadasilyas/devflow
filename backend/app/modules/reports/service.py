@@ -1,3 +1,4 @@
+from app.shared.exceptions import DevFlowException
 
 from datetime import date, datetime
 
@@ -17,11 +18,8 @@ BLOCKED_STATUSES = {"blocked"}
 NOT_RUN_STATUSES = {"not_run", "not run", "not-run", ""}
 
 
-class AnalyticsError(Exception):
-    def __init__(self, message: str, status_code: int):
-        self.message = message
-        self.status_code = status_code
-        super().__init__(message)
+class AnalyticsError(DevFlowException):
+    """Expected error raised by this module."""
 
 
 def _to_date(value):

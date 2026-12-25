@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from app.middleware.auth import get_current_user, get_firebase_user
 from app.core.firebase import db
 from app.modules.users.schemas import UserProfileCreate, UserProfileUpdate
-
+from app.modules.users.policy import signup_problem
 router = APIRouter(
     prefix="/api/users",
     tags=["Users"]
@@ -33,6 +33,10 @@ def create_user_profile(
     profile: UserProfileCreate,
     current_user: dict = Depends(get_firebase_user)
 ):
+    problem = signup_problem(current_user.get("email"), profile.role.value)
+
+    if problem:
+        raise HTTPException(status_code=403, detail=problem)
     uid = current_user["uid"]
 
     user_ref = db.collection("users").document(uid)

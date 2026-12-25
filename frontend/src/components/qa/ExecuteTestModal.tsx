@@ -3,7 +3,7 @@ import { CircleCheck as CheckCircle2, Circle as XCircle, CirclePause as PauseCir
 import { useData } from "@/store/DataContext";
 import { Modal } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/Button";
-import { Field, Input, Textarea } from "@/components/ui/Input";
+import { Field, Textarea } from "@/components/ui/Input";
 import { Badge, labelize, testStatusTone } from "@/components/ui/Badge";
 import type { TestCase } from "@/types";
 

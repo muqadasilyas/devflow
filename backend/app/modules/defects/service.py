@@ -1,4 +1,6 @@
+from app.shared.exceptions import DevFlowException
 from datetime import date
+from google.api_core.exceptions import AlreadyExists
 from app.modules.activities.service import record_activity
 from app.core.firebase import db
 from app.shared.firestore_utils import add_timestamps, get_current_timestamp
@@ -25,11 +27,8 @@ SPEED_BONUS = 2                  # fixed within SPEED_HOURS of being assigned
 SPEED_HOURS = 48
 
 
-class DefectError(Exception):
-    def __init__(self, message: str, status_code: int):
-        self.message = message
-        self.status_code = status_code
-        super().__init__(message)
+class DefectError(DevFlowException):
+    """Expected error raised by this module."""
 
 
 # ------------------------------------------------------------------ helpers
@@ -176,14 +175,20 @@ def get_workload(project_id: str, current_user: dict):
 
 # ------------------------------------------------------------------ rewards
 
-def _award(user_id: str, project_id: str, defect_id: str, points: int, reason: str):
-    db.collection(REWARDS_COLLECTION).document().set(add_timestamps({
+def _award(user_id: str, project_id: str, defect_id: str, points: int, reason: str, reward_id: str = None):
+    """Save a reward. With a reward_id, the same reward is never saved twice."""
+    record = add_timestamps({
         "user_id": user_id,
         "project_id": project_id,
         "defect_id": defect_id,
         "points": points,
         "reason": reason,
-    }))
+    })
+    try:
+        # create() is atomic: it fails if the document already exists.
+        db.collection(REWARDS_COLLECTION).document(reward_id).create(record)
+    except AlreadyExists:
+        return
     notify(user_id, "reward", f"You earned {points} points", reason, "/defects")
 
 def _assign(defect_id: str, project_id: str, user_id: str, workload: dict, auto: bool):
@@ -223,7 +228,8 @@ def _pay_fix_reward(defect: dict, now):
 
     _award(
         defect["assignee_id"], defect["project_id"], defect["id"],
-        points, ", ".join(reasons)
+        points, ", ".join(reasons),
+        reward_id=f"fix_{defect['id']}"
     )
 
 
@@ -328,99 +334,145 @@ def get_defect(defect_id: str, current_user: dict):
     return defect
 
 
+def _check_update_allowed(defect: dict, project: dict, changes: dict, current_user: dict):
+    """Developers may only move their own defect along (QA closes it)."""
+    if _is_editor(project, current_user):
+        return
+
+    if (
+        defect.get("assignee_id") != current_user["uid"]
+        or set(changes) - {"status"}
+        or changes.get("status") == "closed"
+    ):
+        raise DefectError(
+            "Developers can only change the status of their own defects, "
+            "and QA closes them",
+            403
+        )
+
+
+def _apply_assignment(defect_id: str, defect: dict, project: dict, changes: dict):
+    """Add assignment details for a new assignee, or drop an unchanged one."""
+    assignee = changes.get("assignee_id")
+
+    if not assignee or assignee == defect.get("assignee_id"):
+        changes.pop("assignee_id", None)
+        return
+
+    _check_assignee(project, assignee)
+    changes.update(_assign(
+        defect_id, project["id"], assignee, calculate_workload(assignee), False
+    ))
+
+
+def _apply_resolution(defect: dict, changes: dict, now):
+    """Stamp a newly resolved defect and pay the fix reward only once."""
+    if changes.get("status") != "resolved" or defect["status"] == "resolved":
+        return
+
+    changes["resolved_at"] = now
+    merged = {**defect, **changes}
+
+    if merged.get("assignee_id") and not defect.get("reward_paid"):
+        _pay_fix_reward(merged, now)
+        changes["reward_paid"] = True
+
+
+def _notify_retest(defect: dict, current_user: dict):
+    """Ask the reporter and the test case's QA engineer to retest."""
+    testers = {defect.get("reporter_id")}
+
+    if defect.get("test_case_id"):
+        case = db.collection(TEST_CASES_COLLECTION).document(defect["test_case_id"]).get()
+
+        if case.exists:
+            testers.add((case.to_dict() or {}).get("assignee_id"))
+
+    for person in testers - {None, current_user["uid"]}:
+        notify(
+            person, "defect_status", "Defect ready for retest",
+            f"{defect['title']} was marked resolved. Please retest it, "
+            "then close it or reopen it if it still fails.",
+            "/defects"
+        )
+
+
+def _notify_status(defect: dict, changes: dict, current_user: dict):
+    """Tell the reporter and assignee, except whoever made the change."""
+    new_status = changes["status"]
+    assignee = changes.get("assignee_id") or defect.get("assignee_id")
+    title = "Defect status changed"
+    message = f"{defect['title']} is now {new_status.replace('_', ' ')}"
+
+    if defect["status"] == "resolved" and new_status in ("open", "in_progress"):
+        title = "Defect reopened"
+        message = f"{defect['title']} failed the retest and is open again"
+
+    for person in {defect.get("reporter_id"), assignee} - {None, current_user["uid"]}:
+        notify(person, "defect_status", title, message, "/defects")
+
+
+def _announce_status(defect_id: str, defect: dict, changes: dict, current_user: dict):
+    """Record and send notices when the status has changed."""
+    new_status = changes.get("status")
+
+    if not new_status or new_status == defect["status"]:
+        return
+
+    record_activity(
+        defect["project_id"], current_user, "defect",
+        f"moved defect to {new_status.replace('_', ' ')}",
+        defect["title"], defect_id
+    )
+
+    if new_status == "resolved":
+        _notify_retest(defect, current_user)
+    else:
+        _notify_status(defect, changes, current_user)
+
+
+def _announce_assignment(defect_id: str, defect: dict, changes: dict, current_user: dict):
+    """Record and send notices when the defect has a new assignee."""
+    assignee = changes.get("assignee_id")
+
+    if not assignee:
+        return
+
+    record_activity(
+        defect["project_id"], current_user, "defect", "reassigned defect",
+        defect["title"], defect_id
+    )
+
+    if assignee != current_user["uid"]:
+        notify(
+            assignee, "defect_reported", "Defect assigned to you",
+            defect["title"], "/defects"
+        )
+
+
 def update_defect(defect_id: str, update_data: dict, current_user: dict):
+    """Apply changes to a defect.
+
+    Preconditions: the user belongs to the project. A developer may change only
+    the status of their own defect and may not close it.
+    Postconditions: the changes are saved and the right people are notified.
+    Invariant: a fix reward is paid at most once per defect.
+    """
     defect = _load_defect(defect_id)
     project = _get_project(defect["project_id"], current_user)
     changes = {k: v for k, v in update_data.items() if v is not None}
-    now = get_current_timestamp()
 
-    if not _is_editor(project, current_user):
-        # A developer may only move their own defect along (QA closes it).
-        if (
-            defect.get("assignee_id") != current_user["uid"]
-            or set(changes) - {"status"}
-            or changes.get("status") == "closed"
-        ):
-            raise DefectError(
-                "Developers can only change the status of their own defects, "
-                "and QA closes them",
-                403
-            )
-
+    _check_update_allowed(defect, project, changes, current_user)
     _check_links(project["id"], changes)
-
-    if changes.get("assignee_id") and changes["assignee_id"] != defect.get("assignee_id"):
-        _check_assignee(project, changes["assignee_id"])
-        changes.update(_assign(
-            defect_id, project["id"], changes["assignee_id"],
-            calculate_workload(changes["assignee_id"]), False
-        ))
-    else:
-        changes.pop("assignee_id", None)
-
-    if changes.get("status") == "resolved" and defect["status"] != "resolved":
-        changes["resolved_at"] = now
-
-        merged = {**defect, **changes}
-
-        if merged.get("assignee_id") and not defect.get("reward_paid"):
-            _pay_fix_reward(merged, now)
-            changes["reward_paid"] = True
+    _apply_assignment(defect_id, defect, project, changes)
+    _apply_resolution(defect, changes, get_current_timestamp())
 
     db.collection(DEFECTS_COLLECTION).document(defect_id).update(
         add_timestamps(changes, is_new=False)
     )
 
-    if changes.get("status") and changes["status"] != defect["status"]:
-        record_activity(
-            project["id"], current_user, "defect",
-            f"moved defect to {changes['status'].replace('_', ' ')}",
-            defect["title"], defect_id
-        )
-        current_assignee = changes.get("assignee_id") or defect.get("assignee_id")
-        new_status = changes["status"]
-
-        if new_status == "resolved":
-            # Ask QA to retest: the reporter, and the QA engineer of the linked test case.
-            testers = {defect.get("reporter_id")}
-
-            if defect.get("test_case_id"):
-                case = db.collection(TEST_CASES_COLLECTION).document(defect["test_case_id"]).get()
-
-                if case.exists:
-                    testers.add((case.to_dict() or {}).get("assignee_id"))
-
-            for person in testers - {None, current_user["uid"]}:
-                notify(
-                    person, "defect_status", "Defect ready for retest",
-                    f"{defect['title']} was marked resolved. Please retest it, "
-                    "then close it or reopen it if it still fails.",
-                    "/defects"
-                )
-        else:
-            reopened = defect["status"] == "resolved" and new_status in ("open", "in_progress")
-
-            # Tell the reporter and the assignee, except the person who made the change.
-            for person in {defect.get("reporter_id"), current_assignee} - {None, current_user["uid"]}:
-                notify(
-                    person, "defect_status",
-                    "Defect reopened" if reopened else "Defect status changed",
-                    f"{defect['title']} failed the retest and is open again"
-                    if reopened else
-                    f"{defect['title']} is now {new_status.replace('_', ' ')}",
-                    "/defects"
-                )
-
-    if changes.get("assignee_id") and changes["assignee_id"] != defect.get("assignee_id"):
-        record_activity(
-            project["id"], current_user, "defect", "reassigned defect",
-            defect["title"], defect_id
-        )
-        if changes["assignee_id"] != current_user["uid"]:
-            notify(
-                changes["assignee_id"], "defect_reported", "Defect assigned to you",
-                defect["title"], "/defects"
-            )
+    _announce_status(defect_id, defect, changes, current_user)
+    _announce_assignment(defect_id, defect, changes, current_user)
 
     return _load_defect(defect_id)
 

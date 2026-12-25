@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 
 from app.middleware.auth import get_current_user
 from app.modules.test_runs import service
@@ -20,19 +20,12 @@ executions_router = APIRouter(
 )
 
 
-def _fail(error: service.TestRunError):
-    raise HTTPException(status_code=error.status_code, detail=error.message)
-
-
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_test_run(
     run_data: TestRunCreate,
     current_user: dict = Depends(get_current_user)
 ):
-    try:
-        run = service.create_test_run(run_data.model_dump(mode="json"), current_user)
-    except service.TestRunError as error:
-        _fail(error)
+    run = service.create_test_run(run_data.model_dump(mode="json"), current_user)
 
     return {"success": True, "message": "Test run created successfully", "data": run}
 
@@ -42,10 +35,7 @@ def get_test_runs(
     project_id: str = None,
     current_user: dict = Depends(get_current_user)
 ):
-    try:
-        runs = service.get_test_runs(current_user, project_id)
-    except service.TestRunError as error:
-        _fail(error)
+    runs = service.get_test_runs(current_user, project_id)
 
     return {"success": True, "data": runs}
 
@@ -55,10 +45,7 @@ def get_test_run(
     run_id: str,
     current_user: dict = Depends(get_current_user)
 ):
-    try:
-        run = service.get_test_run(run_id, current_user)
-    except service.TestRunError as error:
-        _fail(error)
+    run = service.get_test_run(run_id, current_user)
 
     return {"success": True, "data": run}
 
@@ -69,12 +56,9 @@ def update_test_run(
     run_data: TestRunUpdate,
     current_user: dict = Depends(get_current_user)
 ):
-    try:
-        run = service.update_test_run(
-            run_id, run_data.model_dump(mode="json"), current_user
-        )
-    except service.TestRunError as error:
-        _fail(error)
+    run = service.update_test_run(
+        run_id, run_data.model_dump(mode="json"), current_user
+    )
 
     return {"success": True, "message": "Test run updated successfully", "data": run}
 
@@ -84,10 +68,7 @@ def delete_test_run(
     run_id: str,
     current_user: dict = Depends(get_current_user)
 ):
-    try:
-        service.delete_test_run(run_id, current_user)
-    except service.TestRunError as error:
-        _fail(error)
+    service.delete_test_run(run_id, current_user)
 
     return {"success": True, "message": "Test run deleted successfully"}
 
@@ -99,12 +80,9 @@ def record_run_result(
     result_data: ExecutionCreate,
     current_user: dict = Depends(get_current_user)
 ):
-    try:
-        data = service.record_run_result(
-            run_id, test_case_id, result_data.model_dump(mode="json"), current_user
-        )
-    except service.TestRunError as error:
-        _fail(error)
+    data = service.record_run_result(
+        run_id, test_case_id, result_data.model_dump(mode="json"), current_user
+    )
 
     return {"success": True, "message": "Result saved successfully", "data": data}
 
@@ -115,12 +93,9 @@ def execute_test_case(
     execution_data: ExecutionCreate,
     current_user: dict = Depends(get_current_user)
 ):
-    try:
-        execution = service.execute_test_case(
-            test_case_id, execution_data.model_dump(mode="json"), current_user
-        )
-    except service.TestRunError as error:
-        _fail(error)
+    execution = service.execute_test_case(
+        test_case_id, execution_data.model_dump(mode="json"), current_user
+    )
 
     return {"success": True, "message": "Test case executed successfully", "data": execution}
 
@@ -130,9 +105,6 @@ def get_executions(
     test_case_id: str,
     current_user: dict = Depends(get_current_user)
 ):
-    try:
-        executions = service.get_executions(test_case_id, current_user)
-    except service.TestRunError as error:
-        _fail(error)
+    executions = service.get_executions(test_case_id, current_user)
 
     return {"success": True, "data": executions}

@@ -1,6 +1,8 @@
+from app.shared.exceptions import DevFlowException
 
 from datetime import datetime, timedelta, timezone
 
+from firebase_admin import firestore
 from app.core.firebase import db
 
 
@@ -8,11 +10,8 @@ COLLECTION = "invitations"
 PROJECTS = "projects"
 
 
-class InvitationError(Exception):
-    def __init__(self, message: str, status_code: int):
-        self.message = message
-        self.status_code = status_code
-        super().__init__(message)
+class InvitationError(DevFlowException):
+    """Expected error raised by this module."""
 
 
 def create_invitation(email: str, role: str, project_id: str, invited_by: str):
@@ -137,7 +136,7 @@ def accept_invitation(invitation_id: str, user_id: str, user_email: str):
     member_ids = project_data.get("member_ids", [])
 
     if user_id not in member_ids:
-        project_ref.update({"member_ids": member_ids + [user_id]})
+        project_ref.update({"member_ids": firestore.ArrayUnion([user_id])})
 
     invitation_ref.update({"status": "accepted"})
 

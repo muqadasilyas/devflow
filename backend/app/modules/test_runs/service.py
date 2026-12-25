@@ -1,3 +1,4 @@
+from app.shared.exceptions import DevFlowException
 from datetime import date
 from app.modules.activities.service import record_activity
 from app.core.firebase import db
@@ -11,13 +12,10 @@ TEST_CASES_COLLECTION = "test_cases"
 PROJECTS_COLLECTION = "projects"
 
 
-class TestRunError(Exception):
+class TestRunError(DevFlowException):
+    """Expected error raised by this module."""
     __test__ = False  # not a pytest class
 
-    def __init__(self, message: str, status_code: int):
-        self.message = message
-        self.status_code = status_code
-        super().__init__(message)
 
 
 def _get_project(project_id: str, current_user: dict, must_execute: bool = False):
@@ -198,16 +196,16 @@ def record_run_result(run_id: str, test_case_id: str, result_data: dict, current
 
     execution = _record_execution(project, test_case_id, run_id, result_data, current_user)
 
-    results = run.get("results", {})
-    results[test_case_id] = {
+    result = {
         "status": result_data["status"],
         "actual_result": result_data.get("actual_result", ""),
         "notes": result_data.get("notes", ""),
         "executed_at": execution["executed_at"],
     }
 
+    # A field path updates one entry atomically and leaves the others alone.
     db.collection(RUNS_COLLECTION).document(run_id).update(
-        add_timestamps({"results": results}, is_new=False)
+        add_timestamps({f"results.{test_case_id}": result}, is_new=False)
     )
 
     record_activity(

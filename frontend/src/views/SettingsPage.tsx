@@ -4,20 +4,12 @@ import { useData } from "@/store/DataContext";
 import { PageHeader } from "@/components/ui/primitives";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { Field, Input, Textarea, Select } from "@/components/ui/Input";
+import { Field, Input, Textarea } from "@/components/ui/Input";
 import type { NotificationSettings } from "@/types";
 import { useAuth } from "@/hooks/useAuth";
 import { profileApi, toNotificationSettings } from "@/lib/profileApi";
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "firebase/auth";
 import { auth as firebaseAuth } from "@/lib/firebase";
-const TIMEZONES = [
-  "UTC−08:00 — Los Angeles",
-  "UTC−05:00 — New York",
-  "UTC+00:00 — London",
-  "UTC+01:00 — Berlin",
-  "UTC+05:30 — Mumbai",
-  "UTC+09:00 — Tokyo",
-];
 
 function Toggle({
   checked,

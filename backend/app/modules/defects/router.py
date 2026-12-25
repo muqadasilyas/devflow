@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 
 from app.middleware.auth import get_current_user
 from app.modules.defects import service
@@ -11,19 +11,12 @@ router = APIRouter(
 )
 
 
-def _fail(error: service.DefectError):
-    raise HTTPException(status_code=error.status_code, detail=error.message)
-
-
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_defect(
     defect_data: DefectCreate,
     current_user: dict = Depends(get_current_user)
 ):
-    try:
-        defect = service.create_defect(defect_data.model_dump(mode="json"), current_user)
-    except service.DefectError as error:
-        _fail(error)
+    defect = service.create_defect(defect_data.model_dump(mode="json"), current_user)
 
     return {"success": True, "message": "Defect created successfully", "data": defect}
 
@@ -36,14 +29,11 @@ def get_defects(
     assignee_id: str = None,
     current_user: dict = Depends(get_current_user)
 ):
-    try:
-        defects = service.get_defects(
-            current_user,
-            project_id,
-            {"status": status, "severity": severity, "assignee_id": assignee_id}
-        )
-    except service.DefectError as error:
-        _fail(error)
+    defects = service.get_defects(
+        current_user,
+        project_id,
+        {"status": status, "severity": severity, "assignee_id": assignee_id}
+    )
 
     return {"success": True, "data": defects}
 
@@ -53,10 +43,7 @@ def get_workload(
     project_id: str,
     current_user: dict = Depends(get_current_user)
 ):
-    try:
-        data = service.get_workload(project_id, current_user)
-    except service.DefectError as error:
-        _fail(error)
+    data = service.get_workload(project_id, current_user)
 
     return {"success": True, "data": data}
 
@@ -66,10 +53,7 @@ def get_leaderboard(
     project_id: str,
     current_user: dict = Depends(get_current_user)
 ):
-    try:
-        data = service.get_leaderboard(project_id, current_user)
-    except service.DefectError as error:
-        _fail(error)
+    data = service.get_leaderboard(project_id, current_user)
 
     return {"success": True, "data": data}
 
@@ -79,10 +63,7 @@ def get_defect(
     defect_id: str,
     current_user: dict = Depends(get_current_user)
 ):
-    try:
-        defect = service.get_defect(defect_id, current_user)
-    except service.DefectError as error:
-        _fail(error)
+    defect = service.get_defect(defect_id, current_user)
 
     return {"success": True, "data": defect}
 
@@ -93,12 +74,9 @@ def update_defect(
     defect_data: DefectUpdate,
     current_user: dict = Depends(get_current_user)
 ):
-    try:
-        defect = service.update_defect(
-            defect_id, defect_data.model_dump(mode="json"), current_user
-        )
-    except service.DefectError as error:
-        _fail(error)
+    defect = service.update_defect(
+        defect_id, defect_data.model_dump(mode="json"), current_user
+    )
 
     return {"success": True, "message": "Defect updated successfully", "data": defect}
 
@@ -108,9 +86,6 @@ def delete_defect(
     defect_id: str,
     current_user: dict = Depends(get_current_user)
 ):
-    try:
-        service.delete_defect(defect_id, current_user)
-    except service.DefectError as error:
-        _fail(error)
+    service.delete_defect(defect_id, current_user)
 
     return {"success": True, "message": "Defect deleted successfully"}
