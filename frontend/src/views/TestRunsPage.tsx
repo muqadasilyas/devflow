@@ -21,7 +21,7 @@ function TestRunForm({
   initial?: TestRun;
   onSave: (data: Omit<TestRun, "id" | "results">) => void;
 }) {
-  const { projects, users, testCases } = useData();
+  const { projects, testCases } = useData();
   const [name, setName] = useState(initial?.name ?? "");
   const [projectId, setProjectId] = useState(initial?.projectId ?? projects[0]?.id ?? "");
   const [executionDate, setExecutionDate] = useState(initial?.executionDate ?? new Date().toISOString().slice(0, 10));
