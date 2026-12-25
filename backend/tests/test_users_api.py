@@ -9,7 +9,7 @@ client = TestClient(app)
 def mock_current_user():
     return {
         "uid": "test-user-123",
-        "email": "test@example.com"
+        "email": "test@gmail.com"
     }
 
 
