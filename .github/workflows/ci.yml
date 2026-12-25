@@ -88,9 +88,7 @@ jobs:
         run: npm run typecheck
 
       - name: Dependency vulnerability scan (npm audit)
-        # Currently reports a react-router advisory. Non-blocking until it is upgraded;
-        # then delete "continue-on-error" so a high finding fails the build.
-        continue-on-error: true
+    
         run: npm audit --omit=dev --audit-level=high
 
       - name: Production build
