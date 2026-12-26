@@ -341,7 +341,7 @@ Run automated tests:
 pytest
 ```
 
-The test suite contains **101 tests** and does not require a Firebase service-account key.
+The test suite contains **104 tests** and does not require a Firebase service-account key.
 
 Generate a coverage report:
 
@@ -353,6 +353,9 @@ Run linting:
 
 ```bash
 ruff check app --select E9,F
+```
+```bash
+npm run lint
 ```
 
 Run security analysis:
@@ -458,11 +461,11 @@ Explore the project documentation:
 
 The following limitations are currently identified:
 
-1. **Role Selection:** Users can choose their role during sign-up, allowing anyone to register as a project manager.
+1. **Role Selection:** Users choose their role at sign-up. Project access is limited to each project's manager and members.
 2. **Rate Limiting:** No API rate limiting is currently implemented.
-3. **Concurrent Updates:** Firestore transactions are not used; simultaneous updates to test-run results, project member lists, or defect rewards may conflict.
+3. **Concurrency:** Rewards, test results and membership changes use atomic operations. Other simultaneous edits to the same record can still overwrite each other.
 4. **Project Deletion:** Deleting a project leaves related rewards, notifications, activities, and invitations behind.
-5. **Dependency Advisory:** `npm audit` reports a React Router advisory that requires a dependency upgrade.
+5. **Workspace Settings:** These are stored in the browser and are not shared between users.
 
 ---
 
