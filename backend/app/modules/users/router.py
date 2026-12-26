@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends, HTTPException
+from app.shared.exceptions import DevFlowException
+from fastapi import APIRouter, Depends
 from datetime import datetime, timezone
 from app.middleware.auth import get_current_user, get_firebase_user
 from app.core.firebase import db
@@ -20,10 +21,7 @@ def get_my_profile(
     user_doc = user_ref.get()
 
     if not user_doc.exists:
-        raise HTTPException(
-            status_code=404,
-            detail="User profile not found"
-        )
+        raise DevFlowException("User profile not found", 404)
 
     return user_doc.to_dict()
 
@@ -36,16 +34,13 @@ def create_user_profile(
     problem = signup_problem(current_user.get("email"), profile.role.value)
 
     if problem:
-        raise HTTPException(status_code=403, detail=problem)
+        raise DevFlowException(problem, 403)
     uid = current_user["uid"]
 
     user_ref = db.collection("users").document(uid)
 
     if user_ref.get().exists:
-        raise HTTPException(
-            status_code=409,
-            detail="User profile already exists"
-        )
+        raise DevFlowException("User profile already exists", 409)
 
     now = datetime.now(timezone.utc)
 
@@ -77,18 +72,12 @@ def update_my_profile(
     user_ref = db.collection("users").document(uid)
 
     if not user_ref.get().exists:
-        raise HTTPException(
-            status_code=404,
-            detail="User profile not found"
-        )
+        raise DevFlowException("User profile not found", 404)
 
     update_data = profile.model_dump(exclude_unset=True, mode="json")
 
     if not update_data:
-        raise HTTPException(
-            status_code=400,
-            detail="No fields provided for update"
-        )
+        raise DevFlowException("No fields provided for update", 400)
 
     update_data["updated_at"] = datetime.now(timezone.utc)
 

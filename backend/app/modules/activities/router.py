@@ -1,5 +1,6 @@
+from app.shared.exceptions import DevFlowException
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 
 from app.middleware.auth import get_current_user
 from app.modules.activities.service import get_project_activities
@@ -21,10 +22,7 @@ def get_activities(
     activities = get_project_activities(project_id, current_user, kind, limit)
 
     if activities is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Project not found or access denied"
-        )
+        raise DevFlowException("Project not found or access denied", 404)
 
     return {
         "success": True,

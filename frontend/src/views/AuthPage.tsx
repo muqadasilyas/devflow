@@ -142,9 +142,7 @@ export default function AuthPage() {
             <span className="text-xl font-bold tracking-tight">Devflow</span>
           </div>
           <div className="flex items-center gap-3">
-            <span className="hidden rounded-full border border-slate-200 bg-slate-50 px-3 py-1 font-mono text-xs text-slate-500 backdrop-blur sm:inline">
-              v2.4 · release candidate
-            </span>
+           
             <ThemeToggle />
           </div>
         </header>
@@ -179,7 +177,9 @@ export default function AuthPage() {
             </div>
 
             <h2 className="mt-8 text-balance text-3xl font-extrabold tracking-tighter">
-              {mode === "signin" ? (
+                            {mode === "reset" ? (
+                "Reset your password."
+              ) : mode === "signin" ? (
                 <>
                   Good to see you <span className="text-glow">again</span>.
                 </>
@@ -190,7 +190,7 @@ export default function AuthPage() {
               )}
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-500">
-              {mode === "signin" ? "Pick up right where your last run left off." : "Choose a role — your workspace shapes itself around it."}
+              {mode === "reset" ? "Enter your email to get a reset link." : mode === "signin" ? "Pick up right where your last run left off." : "Choose a role — your workspace shapes itself around it."}
             </p>
 
             <form onSubmit={submit} className="mt-7 flex flex-col gap-4">

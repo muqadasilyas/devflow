@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from app.shared.exceptions import DevFlowException
+from fastapi import APIRouter, Depends, status
 from app.modules.activities.service import get_user_name, record_activity
 from app.middleware.auth import get_current_user
 from app.modules.notifications.service import notify
@@ -23,7 +24,7 @@ def create_project(
     current_user: dict = Depends(require_roles(UserRole.PROJECT_MANAGER))
 ):
     if not service.all_users_exist(project_data.member_ids):
-        raise HTTPException(status_code=400, detail="Unknown member ID")
+        raise DevFlowException("Unknown member ID", 400)
 
     project = service.create_project(
         project_data.model_dump(mode="json"),
@@ -60,16 +61,10 @@ def get_project(
     project = service.get_project_by_id(project_id)
 
     if project is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Project not found"
-        )
+        raise DevFlowException("Project not found", 404)
 
     if current_user["uid"] not in project.get("member_ids", []):
-        raise HTTPException(
-            status_code=403,
-            detail="You do not have access to this project"
-        )
+        raise DevFlowException("You do not have access to this project", 403)
 
     return {
         "success": True,
@@ -86,16 +81,10 @@ def update_project(
     existing_project = service.get_project_by_id(project_id)
 
     if existing_project is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Project not found"
-        )
+        raise DevFlowException("Project not found", 404)
 
     if existing_project["manager_id"] != current_user["uid"]:
-        raise HTTPException(
-            status_code=403,
-            detail="Only the project manager can update this project"
-        )
+        raise DevFlowException("Only the project manager can update this project", 403)
 
     update_data = project_data.model_dump(
         exclude_unset=True,
@@ -107,15 +96,12 @@ def update_project(
 
     if member_ids is not None:
         if not service.all_users_exist(member_ids):
-            raise HTTPException(status_code=400, detail="Unknown member ID")
+            raise DevFlowException("Unknown member ID", 400)
 
         update_data["member_ids"] = list(dict.fromkeys([manager_id, *member_ids]))
 
     elif manager_id not in existing_project.get("member_ids", []):
-        raise HTTPException(
-            status_code=400,
-            detail="The new manager must be a project member"
-        )
+        raise DevFlowException("The new manager must be a project member", 400)
 
     project = service.update_project(project_id, update_data)
 
@@ -130,20 +116,14 @@ def _get_project_or_404(project_id: str):
     project = service.get_project_by_id(project_id)
 
     if project is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Project not found"
-        )
+        raise DevFlowException("Project not found", 404)
 
     return project
 
 
 def _require_manager(project: dict, current_user: dict):
     if project["manager_id"] != current_user["uid"]:
-        raise HTTPException(
-            status_code=403,
-            detail="Only the project manager can manage members"
-        )
+        raise DevFlowException("Only the project manager can manage members", 403)
 
 
 @router.get("/{project_id}/members")
@@ -154,10 +134,7 @@ def get_project_members(
     project = _get_project_or_404(project_id)
 
     if current_user["uid"] not in project.get("member_ids", []):
-        raise HTTPException(
-            status_code=403,
-            detail="You do not have access to this project"
-        )
+        raise DevFlowException("You do not have access to this project", 403)
 
     return {
         "success": True,
@@ -180,16 +157,10 @@ def add_project_member(
     user = service.find_user_by_email(member_data.email)
 
     if user is None:
-        raise HTTPException(
-            status_code=404,
-            detail="No user found with that email. They need to sign up first."
-        )
+        raise DevFlowException("No user found with that email. They need to sign up first.", 404)
 
     if user["uid"] in project.get("member_ids", []):
-        raise HTTPException(
-            status_code=409,
-            detail="This user is already a member of the project"
-        )
+        raise DevFlowException("This user is already a member of the project", 409)
 
     service.add_member(project_id, user["uid"])
     record_activity(
@@ -221,16 +192,10 @@ def remove_project_member(
     _require_manager(project, current_user)
 
     if user_id == project["manager_id"]:
-        raise HTTPException(
-            status_code=400,
-            detail="The project manager cannot be removed"
-        )
+        raise DevFlowException("The project manager cannot be removed", 400)
 
     if user_id not in project.get("member_ids", []):
-        raise HTTPException(
-            status_code=404,
-            detail="This user is not a member of the project"
-        )
+        raise DevFlowException("This user is not a member of the project", 404)
 
     service.remove_member(project_id, user_id)
     record_activity(
@@ -254,10 +219,7 @@ def delete_project(
     project = _get_project_or_404(project_id)
 
     if project["manager_id"] != current_user["uid"]:
-        raise HTTPException(
-            status_code=403,
-            detail="Only the project manager can delete this project"
-        )
+        raise DevFlowException("Only the project manager can delete this project", 403)
 
     service.delete_project(project_id)
 

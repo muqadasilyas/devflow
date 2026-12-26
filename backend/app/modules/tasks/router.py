@@ -1,5 +1,6 @@
+from app.shared.exceptions import DevFlowException
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from app.modules.activities.service import record_activity
 from app.middleware.auth import get_current_user
 from app.modules.notifications.service import notify
@@ -29,9 +30,9 @@ def create_task(
 
     if error:
         if error == "Project not found":
-            raise HTTPException(status_code=404, detail=error)
+            raise DevFlowException(error, 404)
 
-        raise HTTPException(status_code=403, detail=error)
+        raise DevFlowException(error, 403)
     record_activity(
         task["project_id"], current_user, "task", "created task", task["title"], task["id"]
     )
@@ -78,24 +79,15 @@ def get_task(
     task = service.get_task_by_id(task_id)
 
     if task is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Task not found"
-        )
+        raise DevFlowException("Task not found", 404)
 
     project = service.get_project_by_id(task["project_id"])
 
     if project is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Project not found"
-        )
+        raise DevFlowException("Project not found", 404)
 
     if current_user["uid"] not in project.get("member_ids", []):
-        raise HTTPException(
-            status_code=403,
-            detail="You do not have access to this task"
-        )
+        raise DevFlowException("You do not have access to this task", 403)
 
     return {
         "success": True,
@@ -112,24 +104,15 @@ def update_task(
     existing_task = service.get_task_by_id(task_id)
 
     if existing_task is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Task not found"
-        )
+        raise DevFlowException("Task not found", 404)
 
     project = service.get_project_by_id(existing_task["project_id"])
 
     if project is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Project not found"
-        )
+        raise DevFlowException("Project not found", 404)
 
     if current_user["uid"] != project.get("manager_id"):
-        raise HTTPException(
-            status_code=403,
-            detail="Only the project manager can update task details"
-        )
+        raise DevFlowException("Only the project manager can update task details", 403)
 
     update_data = task_data.model_dump(
         exclude_unset=True,
@@ -138,10 +121,7 @@ def update_task(
 
     task = service.update_task(task_id, update_data)
     if task is None:
-        raise HTTPException(
-            status_code=400,
-            detail="Assignee must be a member of the project"
-        )
+        raise DevFlowException("Assignee must be a member of the project", 400)
     new_assignee = update_data.get("assignee_id")
 
     if (
@@ -169,18 +149,12 @@ def update_task_status(
     existing_task = service.get_task_by_id(task_id)
 
     if existing_task is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Task not found"
-        )
+        raise DevFlowException("Task not found", 404)
 
     project = service.get_project_by_id(existing_task["project_id"])
 
     if project is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Project not found"
-        )
+        raise DevFlowException("Project not found", 404)
 
     user_id = current_user["uid"]
 
@@ -188,10 +162,7 @@ def update_task_status(
         user_id != project.get("manager_id")
         and user_id != existing_task.get("assignee_id")
     ):
-        raise HTTPException(
-            status_code=403,
-            detail="Only the project manager or assigned user can update task status"
-        )
+        raise DevFlowException("Only the project manager or assigned user can update task status", 403)
 
     task = service.update_task_status(
         task_id,
@@ -223,15 +194,12 @@ def delete_task(
     task = service.get_task_by_id(task_id)
 
     if task is None:
-        raise HTTPException(status_code=404, detail="Task not found")
+        raise DevFlowException("Task not found", 404)
 
     project = service.get_project_by_id(task["project_id"])
 
     if project is None or project.get("manager_id") != current_user["uid"]:
-        raise HTTPException(
-            status_code=403,
-            detail="Only the project manager can delete tasks"
-        )
+        raise DevFlowException("Only the project manager can delete tasks", 403)
 
     service.delete_task(task_id)
 

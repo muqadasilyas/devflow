@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends, HTTPException
+from app.shared.exceptions import DevFlowException
+from fastapi import APIRouter, Depends
 
 from app.middleware.auth import get_current_user
 from app.modules.team import service
@@ -36,7 +37,7 @@ def update_team_member(
             member_data.model_dump(exclude_none=True, mode="json")
         )
     except service.TeamError as error:
-        raise HTTPException(status_code=error.status_code, detail=error.message)
+        raise DevFlowException(error.message, error.status_code)
 
     return {
         "success": True,
@@ -53,7 +54,7 @@ def remove_team_member(
     try:
         project_ids = service.remove_team_member(current_user["uid"], user_id)
     except service.TeamError as error:
-        raise HTTPException(status_code=error.status_code, detail=error.message)
+        raise DevFlowException(error.message, error.status_code)
 
     return {
         "success": True,

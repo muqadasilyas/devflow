@@ -1,5 +1,6 @@
+from app.shared.exceptions import DevFlowException
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from app.modules.activities.service import record_activity
 from app.modules.notifications.service import notify
 from app.modules.project.service import find_user_by_email, get_project_by_id
@@ -61,7 +62,7 @@ def list_invitations(
     email = current_user.get("email")
 
     if not email:
-        raise HTTPException(status_code=400, detail="User email not available")
+        raise DevFlowException("User email not available", 400)
 
     invitations = get_invitations(current_user["uid"], email)
 
@@ -80,7 +81,7 @@ def accept(
     email = current_user.get("email")
 
     if not email:
-        raise HTTPException(status_code=400, detail="User email not available")
+        raise DevFlowException("User email not available", 400)
 
     result = accept_invitation(
         invitation_id, current_user["uid"], email
@@ -113,7 +114,7 @@ def reject(
     email = current_user.get("email")
 
     if not email:
-        raise HTTPException(status_code=400, detail="User email not available")
+        raise DevFlowException("User email not available", 400)
 
     result = reject_invitation(invitation_id, email)
 

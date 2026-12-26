@@ -5,7 +5,8 @@ class DevFlowException(Exception):
     """
 
     def __init__(self, message: str, status_code: int, error_code: str = "REQUEST_FAILED"):
-        assert 400 <= status_code < 600, "status_code must be an HTTP error"
+        if not 400 <= status_code < 600:
+            raise ValueError("status_code must be an HTTP error")
         super().__init__(message)
         self.message = message
         self.status_code = status_code

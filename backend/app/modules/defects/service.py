@@ -1,3 +1,4 @@
+from app.modules.defects.workload import Workload
 from app.shared.exceptions import DevFlowException
 from datetime import date
 from google.api_core.exceptions import AlreadyExists
@@ -16,10 +17,8 @@ TEST_RUNS_COLLECTION = "test_runs"
 REWARDS_COLLECTION = "reward_points"
 
 # ---- Workload and reward settings (change here) ----
-TASK_WEIGHTS = {"low": 1, "medium": 2, "high": 3, "critical": 4}
-DEFECT_WEIGHTS = {"low": 1, "medium": 2, "high": 3, "critical": 5}
-OVERDUE_PENALTY = 2
-OVERLOAD_THRESHOLD = 15          # workload score that counts as "at full capacity"
+OVERDUE_PENALTY = Workload.OVERDUE_PENALTY
+OVERLOAD_THRESHOLD = Workload.OVERLOAD_THRESHOLD
 OVERLOAD_BONUS = 5               # points for taking a bug while at full capacity
 FIX_POINTS = {"low": 2, "medium": 4, "high": 6, "critical": 10}
 OVERLOAD_MULTIPLIER = 1.5        # fix points when the bug was assigned while overloaded
@@ -99,42 +98,20 @@ def _check_assignee(project: dict, user_id: str):
 def calculate_workload(user_id: str):
     """How busy a person is, from their open tasks and defects."""
 
+    workload = Workload()
     today = date.today().isoformat()
-    open_tasks = overdue = score = 0
 
     for task in db.collection(TASKS_COLLECTION).where(
         "assignee_id", "==", user_id
     ).stream():
-        data = task.to_dict()
-
-        if data.get("status") == "done":
-            continue
-
-        open_tasks += 1
-        score += TASK_WEIGHTS.get(data.get("priority"), 2)
-
-        if data.get("due_date") and data["due_date"] < today:
-            overdue += 1
-            score += OVERDUE_PENALTY
-
-    open_defects = 0
+        workload.add_task(task.to_dict(), today)
 
     for defect in db.collection(DEFECTS_COLLECTION).where(
         "assignee_id", "==", user_id
     ).stream():
-        data = defect.to_dict()
+        workload.add_defect(defect.to_dict())
 
-        if data.get("status") in ("open", "in_progress"):
-            open_defects += 1
-            score += DEFECT_WEIGHTS.get(data.get("severity"), 2)
-
-    return {
-        "score": score,
-        "open_tasks": open_tasks,
-        "open_defects": open_defects,
-        "overdue_tasks": overdue,
-        "overloaded": score >= OVERLOAD_THRESHOLD,
-    }
+    return workload.to_dict()
 
 
 def _developers_with_workload(project: dict):

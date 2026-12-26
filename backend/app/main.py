@@ -85,3 +85,5 @@ def protected_route(current_user: dict = Depends(get_current_user)):
         "uid": current_user["uid"],
         "email": current_user.get("email")
     }
+
+#python -m uvicorn app.main:app --reload --port 8000

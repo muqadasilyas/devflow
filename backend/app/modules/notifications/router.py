@@ -1,5 +1,6 @@
+from app.shared.exceptions import DevFlowException
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 
 from app.middleware.auth import get_current_user
 from app.modules.notifications.service import (
@@ -55,10 +56,7 @@ def read_notification(
     )
 
     if not success:
-        raise HTTPException(
-            status_code=404,
-            detail="Notification not found"
-        )
+        raise DevFlowException("Notification not found", 404)
 
     return {
         "success": True,
@@ -78,10 +76,7 @@ def remove_notification(
     )
 
     if not success:
-        raise HTTPException(
-            status_code=404,
-            detail="Notification not found"
-        )
+        raise DevFlowException("Notification not found", 404)
 
     return {
         "success": True,
